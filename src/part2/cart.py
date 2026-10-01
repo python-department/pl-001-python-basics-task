@@ -33,7 +33,22 @@ def add_to_cart(
     product_id: int,
     quantity: int,
 ) -> CartLine | None:
-    """Move ``quantity`` units of ``product_id`` from the store into ``cart``.
+    product = read_product(storage, product_id)
+    if not product:
+        return None
+
+    if product[QUANTITY_INDEX] < quantity:
+        print(
+            f"not enough stock for product {product_id}: "
+            f"{product[QUANTITY_INDEX]} available, {quantity} requested"
+        )
+        return None
+
+    update_product(
+        storage,
+        product_id,
+        (product[NAME_INDEX], product[PRICE_INDEX], product[QUANTITY_INDEX] - quantity),
+    )
 
     existing_line = find_cart_line(cart, product_id)
     if existing_line:
@@ -53,26 +68,33 @@ def remove_from_cart(
     product_id: int,
     quantity: int,
 ) -> CartLine | None:
-    """Move ``quantity`` units of ``product_id`` from ``cart`` back to the store.
+    cartline = find_cart_line(cart, product_id)
+    if not cartline:
+        print(f"product {product_id} is not in the cart")
+        return None
 
-    update_product(storage, product_id, (
-        product[NAME_INDEX],
-        product[PRICE_INDEX],
-        product[QUANTITY_INDEX] + quantity
-    ))
+    if cartline[LINE_QUANTITY_INDEX] < quantity:
+        print(
+            f"cart holds only {cartline[LINE_QUANTITY_INDEX]} "
+            f"unit(s) of product {product_id}, "
+            f"cannot remove {quantity}"
+        )
+        return None
 
-    Args:
-        storage: The product store to return stock to; modified in place on
-            success.
-        cart: The cart to take the units from; modified in place on
-            success.
-        product_id: The identifier of the product to remove.
-        quantity: Number of units to move back into the store.
+    product = read_product(storage, product_id)
+    if not product:
+        return None
 
-    Returns:
-        The cart line for ``product_id`` after the removal (a quantity of
-        zero means the line was dropped), or ``None`` when the cart has no
-        line for the product or holds too few units.
-    """
-    # TODO: реализуйте функцию
-    return (0, 0)
+    update_product(
+        storage,
+        product_id,
+        (product[NAME_INDEX], product[PRICE_INDEX], product[QUANTITY_INDEX] + quantity),
+    )
+
+    new_quantity = cartline[LINE_QUANTITY_INDEX] - quantity
+    cart.remove(cartline)
+    if new_quantity == 0:
+        return (product_id, 0)
+    updated_line = (product_id, new_quantity)
+    cart.append(updated_line)
+    return updated_line
