@@ -35,26 +35,16 @@ def add_to_cart(
 ) -> CartLine | None:
     """Move ``quantity`` units of ``product_id`` from the store into ``cart``.
 
-    The product is looked up in ``storage``. If it is missing, a message is
-    printed (by :func:`~src.part2.crud.read_product`) and nothing
-    changes. If the store holds fewer units than requested, an explanatory
-    message is printed and nothing changes. Otherwise the store record is
-    decremented by ``quantity`` and the cart line for ``product_id`` gains
-    ``quantity`` units -- a new line is created when the cart had none.
-
-    Args:
-        storage: The product store to draw stock from; modified in place on
-            success.
-        cart: The cart to add the units to; modified in place on success.
-        product_id: The identifier of the product to add.
-        quantity: Number of units to move into the cart.
-
-    Returns:
-        The cart line for ``product_id`` after the addition, or ``None``
-        when the product is unknown or the store cannot cover the request.
-    """
-    # TODO: реализуйте функцию
-    return (0, 0)
+    existing_line = find_cart_line(cart, product_id)
+    if existing_line:
+        cart.remove(existing_line)
+        updated_line = (product_id, existing_line[LINE_QUANTITY_INDEX] + quantity)
+        cart.append(updated_line)
+        return updated_line
+    else:
+        new_line = (product_id, quantity)
+        cart.append(new_line)
+        return new_line
 
 
 def remove_from_cart(
@@ -65,12 +55,11 @@ def remove_from_cart(
 ) -> CartLine | None:
     """Move ``quantity`` units of ``product_id`` from ``cart`` back to the store.
 
-    The cart line for ``product_id`` is looked up. If there is none, a
-    message is printed and nothing changes. If the line holds fewer units
-    than requested, an explanatory message is printed and nothing changes.
-    Otherwise the cart line loses ``quantity`` units -- the line is dropped
-    when it reaches zero -- and the store record gains ``quantity`` units
-    back.
+    update_product(storage, product_id, (
+        product[NAME_INDEX],
+        product[PRICE_INDEX],
+        product[QUANTITY_INDEX] + quantity
+    ))
 
     Args:
         storage: The product store to return stock to; modified in place on
