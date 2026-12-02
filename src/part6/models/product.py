@@ -1,10 +1,7 @@
 """Model of a product with a normalised name and price."""
 
 from collections.abc import Sequence
-from decimal import (
-    ROUND_HALF_UP,  # noqa: F401
-    Decimal,
-)
+from decimal import Decimal
 from typing import Any, Final, Self
 
 
