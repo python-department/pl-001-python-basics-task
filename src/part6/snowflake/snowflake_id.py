@@ -14,15 +14,11 @@ Each packed field can be read back on its own with :func:`decode_timestamp_ms`,
 :func:`decode_node_id` and :func:`decode_sequence_id`.
 """
 
-import time  # noqa: F401
 from collections.abc import Callable
 
 from .constants import (
     EPOCH_MS_DEFAULT,
     NODE_ID_DEFAULT,
-    NODE_ID_MAX,  # noqa: F401
-    SEQUENCE_ID_MAX,  # noqa: F401
-    TIMESTAMP_MS_MAX,  # noqa: F401
 )
 
 
