@@ -36,7 +36,7 @@ class TableRenderStr:
     # Character that separates the cells of a table row and frames it on both
     # sides.
     # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -65,4 +65,45 @@ class TableRenderStr:
                 of headers.
         """
         # TODO: реализуйте функцию
-        return ""
+        header_cells = list(headers)
+        widths = [len(header) for header in header_cells]
+
+        rows: list[list[str]] = []
+        for key, value in data.items():
+            cells = list(value.get_cell_representation(str(key)))
+            if len(cells) != len(header_cells):
+                raise ValueError(
+                    f"row {key!r} has {len(cells)} cells, expected {len(header_cells)}"
+                )
+
+            rows.append(cells)
+            for index, cell in enumerate(cells):
+                widths[index] = max(widths[index], len(cell))
+
+        delimiter = cls.COLUMN_DELIMITER
+
+        header_line = (
+            f"{delimiter} "
+            + f" {delimiter} ".join(
+                f"{header:<{widths[index]}}"
+                for index, header in enumerate(header_cells)
+            )
+            + f" {delimiter}"
+        )
+
+        separator_line = (
+            delimiter
+            + delimiter.join("-" * (width + 2) for width in widths)
+            + delimiter
+        )
+
+        data_lines = [
+            f"{delimiter} "
+            + f" {delimiter} ".join(
+                f"{cell:<{widths[index]}}" for index, cell in enumerate(cells)
+            )
+            + f" {delimiter}"
+            for cells in rows
+        ]
+
+        return "\n".join([header_line, separator_line, *data_lines])
