@@ -98,11 +98,11 @@ def get_str_of_rows(
     cols_width = get_columns_width(rows_data, headers)
     rows = []
     for row_data in rows_data:
-        row = "|"
+        row = ["|"]
         for cell_num, cell_data in enumerate(row_data):
             cell = cell_data.ljust(cols_width[cell_num])
-            row += " " + cell + " |"
-        rows.append(row)
+            row.append(cell + " |")
+        rows.append(' '.join(row))
     dividing_row = get_dividing_row(cols_width)
     rows.insert(1, dividing_row)
     return "\n".join(rows)
