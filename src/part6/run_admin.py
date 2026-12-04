@@ -41,19 +41,48 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation
-from typing import Final
+from collections.abc import Sequence
+from decimal import Decimal, InvalidOperation
+from typing import Any, Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
+from .table_render import TableRenderStr
 
-
-# TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting.
+"""
+
+
+def _parse_fields(
+    name_parts: Sequence[str], price_text: str, quantity_text: str
+) -> dict[str, Any]:
+    """Build product fields from the name, price and quantity."""
+    price = Decimal(price_text)
+    quantity = int(quantity_text)
+    return {
+        NAME_KEY: " ".join(name_parts),
+        PRICE_KEY: price,
+        QUANTITY_KEY: quantity,
+    }
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -80,8 +109,60 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+    words = line.split()
+    if not words:
+        print(f"{line!r} is not a command")
+        return True
+
+    match words:
+        case [Command.HELP]:
+            print(HELP_TEXT)
+
+        case [Command.EXIT]:
+            return False
+
+        case [Command.SHOW]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.id_to_product, TABLE_HEADERS_PRODUCT
+                )
+            )
+
+        case [Command.STATS]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat, TABLE_HEADERS_STATS
+                )
+            )
+
+        case [Command.CREATE, *name_parts, price_text, quantity_text] if name_parts:
+            fields = _parse_fields(name_parts, price_text, quantity_text)
+            print(product_crud.create_product(fields))
+
+        case [Command.READ, id_text]:
+            print(product_crud.read_product(int(id_text)))
+
+        case [
+            Command.UPDATE,
+            id_text,
+            *name_parts,
+            price_text,
+            quantity_text,
+        ] if name_parts:
+            product_id = int(id_text)
+            fields = _parse_fields(name_parts, price_text, quantity_text)
+            print(product_crud.update_product(product_id, fields))
+
+        case [Command.DELETE, id_text]:
+            print(product_crud.delete_product(int(id_text)))
+
+        case _:
+            if words[0] in Command:
+                print(f"{line!r} names a command but its arguments are invalid")
+            else:
+                print(f"{line!r} is not a command")
+
+    return True
 
 
 def main() -> None:
