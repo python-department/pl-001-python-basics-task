@@ -1,21 +1,20 @@
 """Model of a product with a normalised name and price."""
 
 from collections.abc import Sequence
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
 
 
-# TODO: замените заглушки на корректные значения, см. TASK.md
-
 # Keys of the fields in the dictionaries a product is built from.
-NAME_KEY: Final[str] = ""
-PRICE_KEY: Final[str] = ""
-QUANTITY_KEY: Final[str] = ""
+NAME_KEY: Final[str] = "name"
+PRICE_KEY: Final[str] = "price"
+QUANTITY_KEY: Final[str] = "quantity"
 
 # Number of fractional digits every stored price is rounded to.
-PRICE_PRECISION: Final[int] = 0
+PRICE_PRECISION: Final[int] = 2
+
 # Quantisation step derived from PRICE_PRECISION.
-PRICE_STEP: Final[Decimal] = Decimal(0)
+PRICE_STEP: Final[Decimal] = Decimal(10) ** (-PRICE_PRECISION)
 
 
 class Product:
@@ -39,7 +38,31 @@ class Product:
             ValueError: If any value is rejected by the property it is
                 assigned to.
         """
-        # TODO: реализуйте функцию
+        self.name = name
+        self.price = price
+        self.quantity = quantity
+
+    @staticmethod
+    def _normalize_price(price: Decimal) -> Decimal:
+        if not price.is_finite() or price <= 0:
+            raise ValueError(f"A price must be a positive number, got {price}")
+
+        price = price.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
+
+        if price <= 0:
+            raise ValueError(f"A price must be a positive number, got {price}")
+
+        return price
+
+    @staticmethod
+    def _normalize_product_name(name: str) -> str:
+        return " ".join(name.lower().split())
+
+    @staticmethod
+    def _check_quantity(value: int) -> int:
+        if value < 0:
+            raise ValueError(f"A quantity cannot be negative, got {value}")
+        return value
 
     def __str__(self) -> str:
         """Describe the product in one human-readable line.
@@ -49,8 +72,7 @@ class Product:
             ``name: cordless drill, price: 89.90, quantity: 12``. The price
             has :data:`PRICE_PRECISION` fractional digits.
         """
-        # TODO: реализуйте функцию
-        return ""
+        return f"name: {self.name}, price: {self.price}, quantity: {self.quantity}"
 
     @classmethod
     def from_dict(cls, fields: dict[str, Any]) -> Self:
@@ -71,8 +93,7 @@ class Product:
             ValueError: If a value is rejected by the property it is assigned
                 to.
         """
-        # TODO: реализуйте функцию
-        return cls("", Decimal(0), 0)
+        return cls(fields[NAME_KEY], fields[PRICE_KEY], fields[QUANTITY_KEY])
 
     def get_merged_data(self, fields: dict[str, Any]) -> Self:
         """Build a new product from this one with some fields replaced.
@@ -93,8 +114,11 @@ class Product:
             ValueError: If a value is rejected by the property it is assigned
                 to.
         """
-        # TODO: реализуйте функцию
-        return type(self)("", Decimal(0), 0)
+        return type(self)(
+            fields.get(NAME_KEY, self.name),
+            fields.get(PRICE_KEY, self.price),
+            fields.get(QUANTITY_KEY, self.quantity),
+        )
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one product row, left to right.
@@ -107,8 +131,7 @@ class Product:
             ``[cell_id, name, price, quantity]`` with every value rendered to
             ``str``. The price has :data:`PRICE_PRECISION` fractional digits.
         """
-        # TODO: реализуйте функцию
-        return []
+        return [cell_id, self.name, str(self.price), str(self.quantity)]
 
     @property
     def name(self) -> str:
@@ -122,13 +145,16 @@ class Product:
             ValueError: On assignment of a name that is empty or holds nothing
                 but whitespace; the previous name is kept.
         """
-        # TODO: реализуйте функцию
-        return ""
+        return self._name
 
     @name.setter
     def name(self, value: str) -> None:
-        # TODO: реализуйте функцию
-        pass
+        right_name = self._normalize_product_name(value)
+
+        if not len(right_name):
+            raise ValueError("A product name cannot be empty or blank")
+
+        self._name = right_name
 
     @property
     def price(self) -> Decimal:
@@ -142,13 +168,11 @@ class Product:
                 number, either as passed or after rounding; the previous price
                 is kept.
         """
-        # TODO: реализуйте функцию
-        return Decimal(0)
+        return self._price
 
     @price.setter
     def price(self, value: Decimal) -> None:
-        # TODO: реализуйте функцию
-        pass
+        self._price = self._normalize_price(value)
 
     @property
     def quantity(self) -> int:
@@ -158,10 +182,8 @@ class Product:
             ValueError: On assignment of a negative number; the previous
                 quantity is kept.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._quantity
 
     @quantity.setter
     def quantity(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        self._quantity = self._check_quantity(value)
