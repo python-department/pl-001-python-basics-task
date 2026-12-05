@@ -45,7 +45,7 @@ class TableRenderStr:
                 + cls.COLUMN_DELIMITER
             )
 
-        def format_separator() -> str:x
+        def format_separator() -> str:
             return (
                 cls.COLUMN_DELIMITER
                 + cls.COLUMN_DELIMITER.join("-" * (w + 2) for w in widths)
