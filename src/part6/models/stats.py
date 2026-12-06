@@ -58,7 +58,7 @@ class CallStat:
         self._amount_success = value
 
     def get_success_rate(self) -> str:
-        """Return the success rate, using 
+        """Return the success rate, using
         amount_success and amount_fail
 
         Returns:
@@ -67,7 +67,6 @@ class CallStat:
         if not self.amount_success and not self.amount_fail:
             return f"{0:.2f}%"
         return f"{self.amount_success / (self.amount_success + self.amount_fail) * 100:.2f}%"
-
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one statistics row, left to right.
@@ -82,4 +81,9 @@ class CallStat:
             fractional digits and a ``%`` sign, for example ``66.67%``. A
             function that was never called has the rate ``0.00%``.
         """
-        return (str(cell_id), str(self.amount_success), str(self.amount_fail), self.get_success_rate())
+        return (
+            str(cell_id),
+            str(self.amount_success),
+            str(self.amount_fail),
+            self.get_success_rate(),
+        )

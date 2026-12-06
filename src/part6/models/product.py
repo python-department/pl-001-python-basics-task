@@ -99,7 +99,7 @@ class Product:
         return type(self)(
             fields.get(NAME_KEY, self.name),
             fields.get(PRICE_KEY, self.price),
-            fields.get(QUANTITY_KEY, self.quantity)
+            fields.get(QUANTITY_KEY, self.quantity),
         )
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:

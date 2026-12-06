@@ -51,7 +51,6 @@ from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .table_render import TableRenderStr
 
 
-
 # Text shown before each line of console input is read.
 PROMPT: Final[str] = "admin> "
 
@@ -69,15 +68,6 @@ HELP_TEXT: Final[str] = """Available commands:
 For create and update the price and quantity are the last two words of the
 line; everything before them is the product name, so it may contain spaces
 (for example "Gibson SG Junior") and needs no quoting."""
-
-def show_help() -> None:
-    """Print the command reference to stdout.
-
-    The text is the module-level :data:`HELP_TEXT` constant, printed as
-    is: a heading, one line per command with a short description, and a
-    note on how multi-word names are parsed.
-    """
-    print(HELP_TEXT)
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
     """Parse one console line and carry out the command it names.
@@ -105,7 +95,7 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
     """
     match line.split():
         case [Command.HELP]:
-            show_help()
+            print(HELP_TEXT)
             return True
         case [Command.EXIT]:
             return False
@@ -125,7 +115,7 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
                 )
             )
             return True
-        case [Command.CREATE, *name, price, quantity]:
+        case [Command.CREATE, *name, price, quantity] if name:
             print(
                 product_crud.create_product(
                     {
@@ -161,13 +151,11 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
             commands = {command.value for command in Command}
 
             if line.split() and line.split()[0] in commands:
-                print(
-                    f"{line!r} names a command but its arguments are invalid"
-                )
+                print(f"{line!r} names a command but its arguments are invalid")
             else:
                 print(f"{line!r} is not a command")
 
-            return True 
+            return True
 
 
 def main() -> None:

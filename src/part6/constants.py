@@ -9,4 +9,9 @@ TABLE_HEADERS_PRODUCT: Final[tuple[str, ...]] = ("ID", "name", "price", "quantit
 
 # Column headers of the call statistics table, left to right. The cells of a row
 # come from CallStat.get_cell_representation and follow the same order.
-TABLE_HEADERS_STATS: Final[tuple[str, ...]] = ("command name", "success", "fails", "success rate")
+TABLE_HEADERS_STATS: Final[tuple[str, ...]] = (
+    "command name",
+    "success",
+    "fails",
+    "success rate",
+)

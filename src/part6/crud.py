@@ -34,11 +34,13 @@ from .enumerations import Command
 
 _STATS: Registry = {}
 
+
 class ProductCrud:
     """An in-memory product store with create/read/update/delete operations.
 
     The call statistics of the operations are shared by every instance.
     """
+
     _stats: Registry = _STATS
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
@@ -52,7 +54,9 @@ class ProductCrud:
                 :func:`~src.part6.snowflake.get_snowflake_id_generator`
                 with the default settings is used.
         """
-        self._id_generator = id_generator if id_generator is not None else get_snowflake_id_generator()
+        self._id_generator = (
+            id_generator if id_generator is not None else get_snowflake_id_generator()
+        )
         self._id_to_product: dict[int, Product] = {}
         self._names: set[str] = set()
 
@@ -77,8 +81,15 @@ class ProductCrud:
         statistics, and later calls do not show up in an earlier snapshot.
         """
         return deepcopy(ProductCrud._stats)
-    
-    @collect_stats(Command.CREATE, _STATS, (ValueError, KeyError,))
+
+    @collect_stats(
+        Command.CREATE,
+        _STATS,
+        (
+            ValueError,
+            KeyError,
+        ),
+    )
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
 
@@ -122,10 +133,17 @@ class ProductCrud:
         """
         if product_id not in self._id_to_product:
             raise KeyError(f"no product with id {product_id}")
-        
+
         return self._id_to_product[product_id]
 
-    @collect_stats(Command.UPDATE, _STATS, (ValueError, KeyError,))
+    @collect_stats(
+        Command.UPDATE,
+        _STATS,
+        (
+            ValueError,
+            KeyError,
+        ),
+    )
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
         """Change the fields of the product stored under ``product_id``.
 
@@ -158,7 +176,7 @@ class ProductCrud:
         new_product = old_product.get_merged_data(fields)
         old_name, new_name = old_product.name, new_product.name
 
-        if new_product in self._names and new_name != old_name:
+        if new_name in self._names and new_name != old_name:
             raise KeyError(f"product name '{new_name}' is already taken")
 
         self._id_to_product[product_id] = new_product
@@ -166,7 +184,7 @@ class ProductCrud:
         self._names.add(new_name)
 
         return new_product
-    
+
     @collect_stats(Command.DELETE, _STATS, (KeyError,))
     def delete_product(self, product_id: int) -> int:
         """Remove the product stored under ``product_id``.

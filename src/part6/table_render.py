@@ -38,22 +38,20 @@ class TableRenderStr:
     COLUMN_DELIMITER: Final[str] = "|"
 
     from collections.abc import Mapping, Sequence
+
+
 from typing import Final, Protocol
 
 
 class CellRepresentable(Protocol):
-
-    def get_cell_representation(self, cell_id: str) -> Sequence[str]:
-        ...
+    def get_cell_representation(self, cell_id: str) -> Sequence[str]: ...
 
 
 class TableRenderStr:
     COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
-    def get_columns_values(
-        cls, headers: Sequence[str]
-    ) -> list[list[str]]:
+    def get_columns_values(cls, headers: Sequence[str]) -> list[list[str]]:
         """Getter for list of starting values of columns_values
 
         Args:
@@ -80,17 +78,13 @@ class TableRenderStr:
             row = value.get_cell_representation(str(key))
 
             if len(row) != len(columns_values):
-                raise ValueError(
-                    "The number of cells must match the number of headers"
-                )
+                raise ValueError("The number of cells must match the number of headers")
 
             for index, cell in enumerate(row):
                 columns_values[index].append(str(cell))
 
     @classmethod
-    def get_width_columns(
-        cls, columns_values: list[list[str]]
-    ) -> list[int]:
+    def get_width_columns(cls, columns_values: list[list[str]]) -> list[int]:
         """Getter for width of columns of str representation
 
         Args:
@@ -99,10 +93,7 @@ class TableRenderStr:
         Returns:
             list[int]: list of widths of columns
         """
-        return [
-            max(len(value) for value in column)
-            for column in columns_values
-        ]
+        return [max(len(value) for value in column) for column in columns_values]
 
     @classmethod
     def get_row_str_representation(
@@ -131,23 +122,19 @@ class TableRenderStr:
         return row
 
     @classmethod
-    def get_dashe_separator_row(
-        cls, width_columns: list[int]
-    ) -> str:
+    def get_dashe_separator_row(cls, width_columns: list[int]) -> str:
         """_summary_
-    
+
         Args:
             columns_values (list[list[str]]): values of columns
             width_columns (list[int]): list of widths of columns
-    
+
         Returns:
             str: dashe separator row
         """
         return (
             cls.COLUMN_DELIMITER
-            + cls.COLUMN_DELIMITER.join(
-                "-" * (width + 2) for width in width_columns
-            )
+            + cls.COLUMN_DELIMITER.join("-" * (width + 2) for width in width_columns)
             + cls.COLUMN_DELIMITER
         )
 
@@ -178,15 +165,13 @@ class TableRenderStr:
                 of headers.
         """
         columns_values = cls.get_columns_values(headers)
-        
+
         cls.fill_columns_values(data, columns_values)
 
         width_columns = cls.get_width_columns(columns_values)
 
         rows = [
-            cls.get_row_str_representation(
-                row_index, columns_values, width_columns
-            )
+            cls.get_row_str_representation(row_index, columns_values, width_columns)
             for row_index in range(len(data) + 1)
         ]
 

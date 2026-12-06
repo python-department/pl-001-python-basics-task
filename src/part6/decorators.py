@@ -57,6 +57,7 @@ def collect_stats[**P, R](
         ``KeyError`` if ``key`` is already in ``registry``; the existing
         record is left untouched.
     """
+
     def decorator(function: Callable[..., Any]) -> Callable[..., Any]:
         if key in registry:
             raise KeyError(f"stats key {key!r} is already registered")

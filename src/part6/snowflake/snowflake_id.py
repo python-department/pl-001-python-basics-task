@@ -72,6 +72,7 @@ def decode_node_id(snowflake_id: int) -> int:
     """
     return (snowflake_id >> NODE_SHIFT) & NODE_ID_MAX
 
+
 def decode_sequence_id(snowflake_id: int) -> int:
     """Read the sequence counter field out of a Snowflake identifier.
 
@@ -84,6 +85,7 @@ def decode_sequence_id(snowflake_id: int) -> int:
         the range ``[0, SEQUENCE_ID_MAX]``.
     """
     return snowflake_id & SEQUENCE_ID_MAX
+
 
 def get_snowflake_id_generator(
     node_id: int = NODE_ID_DEFAULT,
@@ -123,7 +125,7 @@ def get_snowflake_id_generator(
     sequence_id = 0
     last_millis = -1
 
-    def generate_id() -> int | None:
+    def generate_id() -> int:
         nonlocal sequence_id, last_millis
 
         current_millis = read_current_millis(epoch_ms)
@@ -136,10 +138,14 @@ def get_snowflake_id_generator(
             sequence_id += 1
 
         if sequence_id > SEQUENCE_ID_MAX:
-            raise ValueError(f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {sequence_id}")
+            raise ValueError(
+                f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {sequence_id}"
+            )
 
         if current_millis > TIMESTAMP_MS_MAX:
-            raise ValueError(f"timestamp {current_millis} ms overflows {TIMESTAMP_MS_MAX} ms")
+            raise ValueError(
+                f"timestamp {current_millis} ms overflows {TIMESTAMP_MS_MAX} ms"
+            )
 
         snowflake_id = (
             current_millis << TIMESTAMP_SHIFT
