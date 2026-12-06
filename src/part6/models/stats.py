@@ -31,14 +31,14 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        return self.amount_fail
+        return self._amount_fail
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
         if value < 0:
             raise ValueError(f"A counter cannot have a negative value, got {value}")
 
-        self.amount_fail = value
+        self._amount_fail = value
 
     @property
     def amount_success(self) -> int:
@@ -48,14 +48,14 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        return self.amount_fail
+        return self._amount_success
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
         if value < 0:
             raise ValueError(f"A counter cannot have a negative value, got {value}")
 
-        self.amount_success = value
+        self._amount_success = value
 
     def get_success_rate(self) -> str:
         """Return the success rate, using 
