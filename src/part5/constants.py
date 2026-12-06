@@ -34,3 +34,7 @@ NODE_ID_MAX: Final[int] = (1 << NODE_ID_BITS) - 1
 SEQUENCE_ID_MAX: Final[int] = (1 << SEQUENCE_ID_BITS) - 1
 
 # Здесь можно добавить собственные вспомогательные константы
+
+SEQUENCE_SHIFT = 0
+NODE_SHIFT = SEQUENCE_ID_BITS
+TIMESTAMP_SHIFT = SEQUENCE_ID_BITS + NODE_ID_BITS
