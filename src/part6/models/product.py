@@ -113,7 +113,7 @@ class Product:
             ``[cell_id, name, price, quantity]`` with every value rendered to
             ``str``. The price has :data:`PRICE_PRECISION` fractional digits.
         """
-        return [str(cell_id), self.name, str(self.price), str(self.quantity)]
+        return (str(cell_id), self.name, str(self.price), str(self.quantity))
 
     @property
     def name(self) -> str:
