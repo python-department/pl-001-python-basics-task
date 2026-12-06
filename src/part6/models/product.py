@@ -1,10 +1,8 @@
 """Model of a product with a normalised name and price."""
 
 from collections.abc import Sequence
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
-
-
 
 
 # Keys of the fields in the dictionaries a product is built from.
@@ -19,18 +17,13 @@ PRICE_STEP: Final[Decimal] = Decimal(1).scaleb(-PRICE_PRECISION)
 
 
 class Product:
-
     def __init__(self, name: str, price: Decimal, quantity: int) -> None:
         self.name = name
         self.price = price
         self.quantity = quantity
 
     def __str__(self) -> str:
-        return (
-            f"name: {self.name}, price: {self.price}"
-            f", quantity: {self.quantity}"
-        )
-  
+        return f"name: {self.name}, price: {self.price}, quantity: {self.quantity}"
 
     @classmethod
     def from_dict(cls, fields: dict[str, Any]) -> Self:
@@ -42,7 +35,7 @@ class Product:
             fields.get(PRICE_KEY, self.price),
             fields.get(QUANTITY_KEY, self.quantity),
         )
-    
+
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         return [cell_id, self.name, str(self.price), str(self.quantity)]
 
@@ -57,7 +50,6 @@ class Product:
             raise ValueError("A product name cannot be empty or blank")
 
         self._name = new_name
-
 
     @property
     def price(self) -> Decimal:
@@ -74,7 +66,6 @@ class Product:
             raise ValueError(f"A price must be a positive number, got {true_price}")
 
         self._price = true_price
-        
 
     @property
     def quantity(self) -> int:
@@ -83,7 +74,6 @@ class Product:
     @quantity.setter
     def quantity(self, value: int) -> None:
         if value < 0:
-            raise ValueError("A quantity cannot be negative"
-                            f", got {value}")
+            raise ValueError(f"A quantity cannot be negative, got {value}")
 
         self._quantity = value

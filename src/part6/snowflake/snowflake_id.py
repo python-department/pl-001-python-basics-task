@@ -13,8 +13,8 @@ without arguments.
 Each packed field can be read back on its own with :func:`decode_timestamp_ms`,
 :func:`decode_node_id` and :func:`decode_sequence_id`.
 """
-import time
 
+import time
 from collections.abc import Callable
 
 from .constants import (
@@ -32,7 +32,6 @@ def read_current_millis(epoch_ms: int) -> int:
     current_time = int(time.time() * 1000)
 
     return current_time - epoch_ms
-
 
 
 def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> int:
@@ -74,14 +73,16 @@ def get_snowflake_id_generator(
             next_sequence_id = 0
         else:
             next_sequence_id = sequence_id + 1
-            
+
         if next_sequence_id > SEQUENCE_ID_MAX:
-            raise ValueError(f"sequence_id must be in [0, {SEQUENCE_ID_MAX}]"
-                             f", got {next_sequence_id}")
+            raise ValueError(
+                f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {next_sequence_id}"
+            )
 
         if current_time > TIMESTAMP_MS_MAX:
-            raise ValueError(f"timestamp {current_time} ms "
-                             f"overflows {TIMESTAMP_MS_MAX} ms")
+            raise ValueError(
+                f"timestamp {current_time} ms overflows {TIMESTAMP_MS_MAX} ms"
+            )
 
         sequence_id = next_sequence_id
         previous_time = current_time
@@ -95,4 +96,3 @@ def get_snowflake_id_generator(
         return snowflake_id
 
     return generator
-
