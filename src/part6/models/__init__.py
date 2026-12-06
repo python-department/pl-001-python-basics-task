@@ -8,10 +8,8 @@ The package re-exports the models of its modules:
   single function.
 """
 
-from typing import Final
-
 from .product import Product
 from .stats import CallStat
 
 
-__all__ = ["Product", "CallStat"]
+__all__ = ["CallStat", "Product"]

@@ -2,6 +2,7 @@
 
 from typing import Final
 
+
 TABLE_HEADERS_PRODUCT: Final[tuple[str, ...]] = (
     "ID",
     "name",

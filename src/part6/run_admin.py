@@ -49,6 +49,7 @@ from .crud import ProductCrud
 from .enumerations import Command
 from .table_render import TableRenderStr
 
+
 PROMPT: Final[str] = "admin> "
 
 HELP_TEXT: Final[str] = """Available commands:

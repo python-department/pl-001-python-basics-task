@@ -1,8 +1,9 @@
 """Product model with normalised name and validated values."""
 
 from collections.abc import Sequence
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
+
 
 NAME_KEY: Final[str] = "name"
 PRICE_KEY: Final[str] = "price"
@@ -12,7 +13,6 @@ PRICE_STEP: Final[Decimal] = Decimal(1).scaleb(-PRICE_PRECISION)
 
 
 class Product:
-
     def __init__(self, name: str, price: Decimal, quantity: int) -> None:
         self.name = name
         self.price = price
@@ -41,9 +41,7 @@ class Product:
             raise ValueError(f"A price must be a positive number, got {value}")
         rounded = value.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
         if rounded <= 0:
-            raise ValueError(
-                f"A price must be a positive number, got {rounded}"
-            )
+            raise ValueError(f"A price must be a positive number, got {rounded}")
         self._price = rounded
 
     @property
@@ -57,10 +55,7 @@ class Product:
         self._quantity = value
 
     def __str__(self) -> str:
-        return (
-            f"name: {self.name}, price: {self.price:.2f}, "
-            f"quantity: {self.quantity}"
-        )
+        return f"name: {self.name}, price: {self.price:.2f}, quantity: {self.quantity}"
 
     @classmethod
     def from_dict(cls, fields: dict[str, Any]) -> Self:

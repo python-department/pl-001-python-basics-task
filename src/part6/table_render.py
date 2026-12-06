@@ -10,13 +10,12 @@ for example :data:`~src.part6.constants.TABLE_HEADERS_PRODUCT` or
 from collections.abc import Mapping, Sequence
 from typing import Final, Protocol, TypeVar
 
+
 K = TypeVar("K")
 
 
 class CellRepresentable(Protocol):
-
-    def get_cell_representation(self, cell_id: str) -> Sequence[str]:
-        ...
+    def get_cell_representation(self, cell_id: str) -> Sequence[str]: ...
 
 
 class TableRenderStr:
@@ -32,20 +31,16 @@ class TableRenderStr:
         for key, value in data.items():
             cells = list(value.get_cell_representation(str(key)))
             if len(cells) != len(headers):
-                raise ValueError(
-                    "The number of cells must match the number of headers"
-                )
+                raise ValueError("The number of cells must match the number of headers")
             rows.append(cells)
 
         widths = [
-            max(len(row[column]) for row in rows)
-            for column in range(len(headers))
+            max(len(row[column]) for row in rows) for column in range(len(headers))
         ]
 
         def render_row(row: Sequence[str]) -> str:
             padded_cells = [
-                f" {cell.ljust(widths[index])} "
-                for index, cell in enumerate(row)
+                f" {cell.ljust(widths[index])} " for index, cell in enumerate(row)
             ]
             return (
                 cls.COLUMN_DELIMITER

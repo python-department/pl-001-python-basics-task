@@ -17,7 +17,8 @@ from typing import ParamSpec, TypeAlias, TypeVar
 
 from .models.stats import CallStat
 
-Registry: TypeAlias = dict[str, CallStat]
+
+Registry: TypeAlias = dict[str, CallStat]  # noqa: UP040
 P = ParamSpec("P")
 R = TypeVar("R")
 

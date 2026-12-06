@@ -20,9 +20,9 @@ from collections.abc import Callable
 from .constants import (
     EPOCH_MS_DEFAULT,
     NODE_ID_DEFAULT,
+    NODE_ID_MASK,
     NODE_ID_MAX,
     NODE_ID_SHIFT,
-    NODE_ID_MASK,
     SEQUENCE_ID_MAX,
     SEQUENCE_MASK,
     TIMESTAMP_MS_MAX,
@@ -31,7 +31,7 @@ from .constants import (
 
 
 def read_current_millis(epoch_ms: int) -> int:
-     return int(time.time() * 1000) - epoch_ms
+    return int(time.time() * 1000) - epoch_ms
 
 
 def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> int:
@@ -52,14 +52,10 @@ def get_snowflake_id_generator(
     epoch_ms: int = EPOCH_MS_DEFAULT,
 ) -> Callable[[], int]:
     if not 0 <= node_id <= NODE_ID_MAX:
-        raise ValueError(
-            f"node_id must be in [0, {NODE_ID_MAX}], got {node_id}"
-        )
+        raise ValueError(f"node_id must be in [0, {NODE_ID_MAX}], got {node_id}")
 
     if epoch_ms > int(time.time() * 1000):
-        raise ValueError(
-            f"epoch_ms must not be in the future, got {epoch_ms}"
-        )
+        raise ValueError(f"epoch_ms must not be in the future, got {epoch_ms}")
 
     last_timestamp = -1
     sequence_id = 0
@@ -77,20 +73,14 @@ def get_snowflake_id_generator(
 
         if sequence_id > SEQUENCE_ID_MAX:
             raise ValueError(
-                f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], "
-                f"got {sequence_id}"
+                f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {sequence_id}"
             )
 
         if timestamp > TIMESTAMP_MS_MAX:
             raise ValueError(
-                f"timestamp {timestamp} ms overflows "
-                f"{TIMESTAMP_MS_MAX} ms"
+                f"timestamp {timestamp} ms overflows {TIMESTAMP_MS_MAX} ms"
             )
 
-        return (
-            (timestamp << TIMESTAMP_SHIFT)
-            | (node_id << NODE_ID_SHIFT)
-            | sequence_id
-        )
+        return (timestamp << TIMESTAMP_SHIFT) | (node_id << NODE_ID_SHIFT) | sequence_id
 
     return generate

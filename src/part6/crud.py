@@ -23,7 +23,7 @@ be shared by every instance and live for the lifetime of the process.
 
 from collections.abc import Callable
 from copy import deepcopy
-from typing import Any
+from typing import Any, ClassVar
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
@@ -32,8 +32,7 @@ from .snowflake import get_snowflake_id_generator
 
 
 class ProductCrud:
-
-    _command_name_to_stat: Registry = {}
+    _command_name_to_stat: ClassVar[Registry] = {}
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         self._id_to_product: dict[int, Product] = {}
@@ -88,9 +87,7 @@ class ProductCrud:
         new_product = old_product.get_merged_data(fields)
         other_id = self._name_to_id.get(new_product.name)
         if other_id is not None and other_id != product_id:
-            raise KeyError(
-                f"product name '{new_product.name}' is already taken"
-            )
+            raise KeyError(f"product name '{new_product.name}' is already taken")
 
         if old_product.name != new_product.name:
             del self._name_to_id[old_product.name]

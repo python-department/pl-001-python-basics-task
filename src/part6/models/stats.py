@@ -1,11 +1,10 @@
 """Model of the call statistics gathered for a single function."""
 
 from collections.abc import Sequence
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 
 class CallStat:
-
     def __init__(
         self,
         amount_fail: int = 0,
@@ -21,9 +20,7 @@ class CallStat:
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
         if value < 0:
-            raise ValueError(
-                f"A counter cannot have a negative value, got {value}"
-            )
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
         self._amount_fail = value
 
     @property
@@ -33,17 +30,15 @@ class CallStat:
     @amount_success.setter
     def amount_success(self, value: int) -> None:
         if value < 0:
-            raise ValueError(
-                f"A counter cannot have a negative value, got {value}"
-            )
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
         self._amount_success = value
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         total = self.amount_success + self.amount_fail
         if total:
-            rate = (
-                Decimal(self.amount_success * 100) / Decimal(total)
-            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            rate = (Decimal(self.amount_success * 100) / Decimal(total)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
         else:
             rate = Decimal("0.00")
         return (
