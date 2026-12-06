@@ -22,15 +22,14 @@ be shared by every instance and live for the lifetime of the process.
 """
 
 from collections.abc import Callable
-from decimal import Decimal
-from typing import Any
 from copy import deepcopy
+from typing import Any
 
-from .decorators import Registry
+from .decorators import Registry, collect_stats
+from .enumerations import Command
 from .models.product import Product
 from .snowflake.snowflake_id import get_snowflake_id_generator
-from .decorators import collect_stats
-from .enumerations import Command
+
 
 _STATS: Registry = {}
 

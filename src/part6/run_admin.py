@@ -41,7 +41,7 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation, Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Final
 
 from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
@@ -68,6 +68,7 @@ HELP_TEXT: Final[str] = """Available commands:
 For create and update the price and quantity are the last two words of the
 line; everything before them is the product name, so it may contain spaces
 (for example "Gibson SG Junior") and needs no quoting."""
+
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
     """Parse one console line and carry out the command it names.

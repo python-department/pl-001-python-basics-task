@@ -31,23 +31,6 @@ class CellRepresentable(Protocol):
 
 
 class TableRenderStr:
-    """Renderer of a mapping as a string table with data-sized columns."""
-
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    COLUMN_DELIMITER: Final[str] = "|"
-
-    from collections.abc import Mapping, Sequence
-
-
-from typing import Final, Protocol
-
-
-class CellRepresentable(Protocol):
-    def get_cell_representation(self, cell_id: str) -> Sequence[str]: ...
-
-
-class TableRenderStr:
     COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
@@ -63,9 +46,9 @@ class TableRenderStr:
         return [[header] for header in headers]
 
     @classmethod
-    def fill_columns_values(
+    def fill_columns_values[K, V: CellRepresentable](
         cls,
-        data: Mapping,
+        data: Mapping[K, V],
         columns_values: list[list[str]],
     ) -> None:
         """Fill columns_values by values in storage

@@ -14,6 +14,7 @@ a success, whatever the returned value is, ``None`` included.
 from collections.abc import Callable
 from functools import wraps
 from typing import Any
+
 from .models.stats import CallStat
 
 
