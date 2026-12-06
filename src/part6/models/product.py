@@ -127,14 +127,14 @@ class Product:
             ValueError: On assignment of a name that is empty or holds nothing
                 but whitespace; the previous name is kept.
         """
-        return self.name
+        return self._name
 
     @name.setter
     def name(self, value: str) -> None:
         new_name = re.sub(r"\s+", " ", value.strip().lower())
         if not new_name:
             raise ValueError("A product name cannot be empty or blank")
-        self.name = new_name
+        self._name = new_name
 
     @property
     def price(self) -> Decimal:
@@ -148,7 +148,7 @@ class Product:
                 number, either as passed or after rounding; the previous price
                 is kept.
         """
-        return self.price
+        return self._price
 
     @price.setter
     def price(self, value: Decimal) -> None:
@@ -160,7 +160,7 @@ class Product:
         if new_price <= 0:
             raise ValueError(f"A price must be a positive number, got {new_price}")
 
-        self.price = new_price
+        self._price = new_price
 
     @property
     def quantity(self) -> int:
@@ -170,9 +170,10 @@ class Product:
             ValueError: On assignment of a negative number; the previous
                 quantity is kept.
         """
-        return self.quantity
+        return self._quantity
 
     @quantity.setter
     def quantity(self, value: int) -> None:
         if value < 0:
             raise ValueError(f"A quantity cannot be negative, got {value}")
+        self._quantity = value
