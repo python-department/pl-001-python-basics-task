@@ -102,7 +102,7 @@ def get_str_of_rows(
         for cell_num, cell_data in enumerate(row_data):
             cell = cell_data.ljust(cols_width[cell_num])
             row.append(cell + " |")
-        rows.append(' '.join(row))
+        rows.append(" ".join(row))
     dividing_row = get_dividing_row(cols_width)
     rows.insert(1, dividing_row)
     return "\n".join(rows)
