@@ -22,11 +22,16 @@ be shared by every instance and live for the lifetime of the process.
 """
 
 from collections.abc import Callable
-from decimal import Decimal
+from copy import deepcopy
 from typing import Any
 
-from .decorators import Registry
+from .decorators import Registry, collect_stats
+from .enumerations import Command
 from .models.product import Product
+from .snowflake.snowflake_id import get_snowflake_id_generator
+
+
+_stat_registry: Registry = {}
 
 
 class ProductCrud:
@@ -39,119 +44,61 @@ class ProductCrud:
     # см. TASK.md
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
-        """Initialise an empty store.
+        if id_generator is None:
+            id_generator = get_snowflake_id_generator()
+        self._id_generator: Callable[[], int] = id_generator
+        self._products: dict[int, Product] = {}
+        self._name_to_id: dict[str, int] = {}
 
-        Args:
-            id_generator: A zero-argument function returning the identifier
-                for a new product. It is expected to return an identifier that
-                the store does not use yet. When ``None``, a new generator
-                from
-                :func:`~src.part6.snowflake.get_snowflake_id_generator`
-                with the default settings is used.
-        """
-        # TODO: реализуйте функцию
+    def _in_products(self, product_id: int) -> None:
+        if product_id not in self._products:
+            raise KeyError(f"no product with id {product_id}")
 
     @property
     def id_to_product(self) -> dict[int, Product]:
-        """A snapshot of the store, a mapping of product id to product.
-
-        Every access builds a deep copy: neither changing the returned
-        dictionary nor changing a product in it affects the store, and later
-        operations on the store do not show up in an earlier snapshot. Reading
-        it is not counted in the call statistics.
-        """
-        # TODO: реализуйте функцию
-        return {}
+        return deepcopy(self._products)
 
     @property
     def command_name_to_stat(self) -> Registry:
-        """A snapshot of the call statistics of the four operations.
+        return deepcopy(_stat_registry)
 
-        The statistics are shared by every instance, so the snapshot counts the
-        calls made through all of them. Every access builds a deep copy: neither
-        changing the returned dictionary nor changing a record in it affects the
-        statistics, and later calls do not show up in an earlier snapshot.
-        """
-        # TODO: реализуйте функцию
-        return {}
-
+    @collect_stats(Command.CREATE, _stat_registry, (ValueError, KeyError))
     def create_product(self, fields: dict[str, Any]) -> int:
-        """Add a new product to the store and return its identifier.
+        new_product = Product.from_dict(fields)
 
-        Args:
-            fields: A dictionary with the ``name``, ``price`` and ``quantity``
-                keys describing the product, as accepted by
-                :meth:`~src.part6.models.product.Product.from_dict`. The
-                dictionary is not modified.
+        if new_product.name in self._name_to_id:
+            raise ValueError(f"product name {new_product.name!r} is already taken")
 
-        Returns:
-            The identifier issued by the id generator for the new product.
+        product_id = self._id_generator()
 
-        Raises:
-            KeyError: If one of the three keys is missing from ``fields``, or a
-                product with the same normalised name already exists.
-            ValueError: If the product model rejects a value, or the id
-                generator raises it.
-        """
-        # TODO: реализуйте функцию
-        return 0
+        self._products[product_id] = new_product
+        self._name_to_id[new_product.name] = product_id
+        return product_id
 
+    @collect_stats(Command.READ, _stat_registry, (KeyError,))
     def read_product(self, product_id: int) -> Product:
-        """Return the product stored under ``product_id``.
+        self._in_products(product_id)
+        return self._products[product_id]
 
-        Args:
-            product_id: The identifier to look up.
-
-        Returns:
-            The stored product itself, not a copy. :meth:`update_product`
-            replaces it with a new object, so a product read earlier keeps the
-            old values.
-
-        Raises:
-            KeyError: If no product has that identifier.
-        """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
-
+    @collect_stats(Command.UPDATE, _stat_registry, (KeyError, ValueError))
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
-        """Change the fields of the product stored under ``product_id``.
+        self._in_products(product_id)
+        new_product = self._products[product_id].get_merged_data(fields)
+        if (
+            new_product.name != self._products[product_id].name
+            and new_product.name in self._name_to_id
+        ):
+            raise ValueError(f"product name {new_product.name!r} is already taken")
+        if new_product.name != self._products[product_id].name:
+            del self._name_to_id[self._products[product_id].name]
+        self._products[product_id] = new_product
+        self._name_to_id[new_product.name] = product_id
+        return new_product
 
-        ``fields`` may carry any subset of ``name``, ``price`` and
-        ``quantity``; a key that is missing keeps the value the product
-        already has. Renaming a product to its own current name is allowed.
-
-        Args:
-            product_id: The identifier of the product to change.
-            fields: A dictionary with the new values, as accepted by
-                :meth:`~src.part6.models.product.Product.get_merged_data`.
-                The dictionary is not modified.
-
-        Returns:
-            The new product now stored under ``product_id``. It replaces the
-            previous object, which is not changed.
-
-        Raises:
-            KeyError: If no product has that identifier, or the new normalised
-                name is taken by another product.
-            ValueError: If the product model rejects a new value.
-
-        When either is raised, the product is left unchanged, including the
-        fields whose new values are valid.
-        """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
-
+    @collect_stats(Command.DELETE, _stat_registry, (KeyError,))
     def delete_product(self, product_id: int) -> int:
-        """Remove the product stored under ``product_id``.
-
-        Args:
-            product_id: The identifier of the product to remove.
-
-        Returns:
-            ``product_id``.
-
-        Raises:
-            KeyError: If no product has that identifier.
-        """
-        # TODO: реализуйте функцию
-        return 0
+        self._in_products(product_id)
+        product_name = self._products[product_id].name
+        del self._products[product_id]
+        del self._name_to_id[product_name]
+        return product_id
