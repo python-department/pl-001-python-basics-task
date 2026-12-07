@@ -45,6 +45,23 @@ def normalize_product_name(name: str) -> str:
     return " ".join(res)
 
 
+def _get_column_widths(rows: list[list[str]]) -> list[int]:
+    return [
+        max(len(TABLE_HEADERS[i]), *(len(row[i]) for row in rows))
+        if rows
+        else len(TABLE_HEADERS[i])
+        for i in range(len(TABLE_HEADERS))
+    ]
+
+
+def _format_table_row(cells: list[str], widths: list[int]) -> str:
+    return (
+        "| "
+        + " | ".join(cells[i].ljust(widths[i]) for i in range(len(TABLE_HEADERS)))
+        + " |"
+    )
+
+
 def get_storage_str_representation(storage: dict[str, Product]) -> str:
     rows = [
         [
@@ -55,25 +72,9 @@ def get_storage_str_representation(storage: dict[str, Product]) -> str:
         ]
         for product_id, product in storage.items()
     ]
-    widths = [
-        max(len(TABLE_HEADERS[i]), *(len(row[i]) for row in rows))
-        if rows
-        else len(TABLE_HEADERS[i])
-        for i in range(len(TABLE_HEADERS))
-    ]
+    widths = _get_column_widths(rows)
 
-    header_line = (
-        "| "
-        + " | ".join(
-            TABLE_HEADERS[i].ljust(widths[i]) for i in range(len(TABLE_HEADERS))
-        )
-        + " |"
-    )
+    header_line = _format_table_row(list(TABLE_HEADERS), widths)
     sep_line = "|" + "|".join("-" * (w + 2) for w in widths) + "|"
-    data_lines = [
-        "| "
-        + " | ".join(row[i].ljust(widths[i]) for i in range(len(TABLE_HEADERS)))
-        + " |"
-        for row in rows
-    ]
+    data_lines = [_format_table_row(row, widths) for row in rows]
     return "\n".join([header_line, sep_line, *data_lines])
