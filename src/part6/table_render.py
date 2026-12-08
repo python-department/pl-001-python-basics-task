@@ -35,8 +35,7 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +63,50 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        rows = []
+        for key, value in data.items():
+            cells = value.get_cell_representation(str(key))
+
+            if len(cells) != len(headers):
+                raise ValueError(
+                    f"Row has {len(cells)} cells, but {len(headers)} headers were provided"
+                )
+
+            rows.append(cells)
+
+        widths = []
+        for i in range(len(headers)):
+            max_width = len(headers[i])
+            for row in rows:
+                max_width = max(max_width, len(row[i]))
+            widths.append(max_width)
+
+        header_str = (
+            cls.COLUMN_DELIMITER
+            + cls.COLUMN_DELIMITER.join(
+                f" {headers[i].ljust(widths[i])} " for i in range(len(headers))
+            )
+            + cls.COLUMN_DELIMITER
+        )
+
+        separator_str = (
+            cls.COLUMN_DELIMITER
+            + cls.COLUMN_DELIMITER.join(
+                "-" * (widths[i] + 2) for i in range(len(headers))
+            )
+            + cls.COLUMN_DELIMITER
+        )
+
+        lines = [header_str, separator_str]
+
+        for row in rows:
+            row_str = (
+                cls.COLUMN_DELIMITER
+                + cls.COLUMN_DELIMITER.join(
+                    f" {row[i].ljust(widths[i])} " for i in range(len(headers))
+                )
+                + cls.COLUMN_DELIMITER
+            )
+            lines.append(row_str)
+
+        return "\n".join(lines)
