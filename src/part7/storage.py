@@ -1,8 +1,9 @@
 """Persistence of a product store in a JSON file.
 
 The module provides :class:`FileStorage`. The file holds a single JSON object
-that maps every product id to the JSON-compatible fields of the product, as
-produced by :meth:`~src.part7.models.product.Product.to_dict`::
+that maps every product id to an object with the fields of the product: the
+``name`` string, the ``price`` string holding a decimal number with two
+fractional digits and the ``quantity`` integer::
 
     {
         "1": {"name": "cordless drill", "price": "89.90", "quantity": 12}
@@ -20,7 +21,7 @@ from .models.product import Product
 
 
 class FileStorage:
-    """A product store kept in a JSON file."""
+    """Saves products to a JSON file and loads them back."""
 
     def __init__(self, path: Path | str) -> None:
         """Initialise the storage.
