@@ -49,6 +49,7 @@ def size_check(
 def output_line(
     values: tuple[Any, ...], size: dict[Any, int], headers: tuple[str, ...]
 ) -> str:  # выводит строку таблицы
+
     if values[0] == "-":
         line = (
             "|"
