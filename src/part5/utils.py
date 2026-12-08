@@ -21,23 +21,27 @@ Presentation:
   look, with the success rate of every command as a percentage.
 """
 
-from decimal import Decimal
-from typing import Final
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any, Final
 
-from .decorators import Registry
-from .storage import Product
+from .decorators import FAILS_KEY, SUCCESS_KEY, Registry
+from .storage import NAME_KEY, PRICE_KEY, QUANTITY_KEY, Product
 
 
 # TODO: задайте число знаков после запятой и шаг квантования (используйте своё
 # решение части 4)
-PRICE_PRECISION: Final[int] = 0
-PRICE_STEP: Final = Decimal(0)
-
+PRICE_PRECISION: Final[int] = 2
+PRICE_STEP: Final = Decimal("0.01")
 
 # TODO: задайте заголовки столбцов таблицы (используйте своё решение части 4)
-TABLE_HEADERS: Final[tuple[str, ...]] = ()
+TABLE_HEADERS: Final[tuple[str, ...]] = ("ID", "name", "price", "quantity")
 # TODO: задайте заголовки столбцов таблицы статистики, см. TASK.md
-STATS_TABLE_HEADERS: Final[tuple[str, ...]] = ()
+STATS_TABLE_HEADERS: Final[tuple[str, ...]] = (
+    "command name",
+    "success",
+    "fails",
+    "success rate",
+)
 
 
 def normalize_price(price: Decimal) -> Decimal:
@@ -51,7 +55,7 @@ def normalize_price(price: Decimal) -> Decimal:
         with halves rounded up.
     """
     # TODO: реализуйте функцию (используйте своё решение части 4)
-    return Decimal(0)
+    return price.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
 
 
 def normalize_product_name(name: str) -> str:
@@ -69,10 +73,30 @@ def normalize_product_name(name: str) -> str:
         whitespace.
     """
     # TODO: реализуйте функцию (используйте своё решение части 4)
-    return ""
+    return " ".join(name.split()).lower()
 
 
 # TODO: при необходимости добавьте свои вспомогательные функции
+def _draw_table(headers: tuple[str, ...], rows: list[tuple[Any, ...]]) -> str:
+
+    widths = [len(header) for header in headers]
+    for row in rows:
+        for i, cell in enumerate(row):
+            widths[i] = max(widths[i], len(cell))
+
+    header_cells = [f"{header:<{widths[i]}}" for i, header in enumerate(headers)]
+    header_line = "| " + " | ".join(header_cells) + " |"
+
+    separator_cells = ["-" * (widths[i] + 2) for i in range(len(headers))]
+    separator_line = "|" + "|".join(separator_cells) + "|"
+
+    data_lines = []
+    for row in rows:
+        cells = [f"{cell:<{widths[i]}}" for i, cell in enumerate(row)]
+        data_lines.append("| " + " | ".join(cells) + " |")
+
+    result_lines = [header_line, separator_line] + data_lines
+    return "\n".join(result_lines)
 
 
 def get_storage_str_representation(storage: dict[int, Product]) -> str:
@@ -94,7 +118,17 @@ def get_storage_str_representation(storage: dict[int, Product]) -> str:
         returned, sized to the header labels.
     """
     # TODO: реализуйте функцию (используйте своё решение части 4)
-    return ""
+    rows_data = []
+    for product_id, product in storage.items():
+        rows_data.append(
+            (
+                str(product_id),
+                str(product[NAME_KEY]),
+                str(product[PRICE_KEY]),
+                str(product[QUANTITY_KEY]),
+            )
+        )
+    return _draw_table(TABLE_HEADERS, rows_data)
 
 
 def get_stats_str_representation(registry: Registry) -> str:
@@ -117,4 +151,13 @@ def get_stats_str_representation(registry: Registry) -> str:
         header labels.
     """
     # TODO: реализуйте функцию
-    return ""
+    rows_data = []
+    for command_name, stats in registry.items():
+        success = stats[SUCCESS_KEY]
+        fails = stats[FAILS_KEY]
+        total = success + fails
+        rate = (success / total * 100) if total > 0 else 0.0
+        rate_str = f"{rate:.2f}%"
+
+        rows_data.append((str(command_name), str(success), str(fails), rate_str))
+    return _draw_table(STATS_TABLE_HEADERS, rows_data)
