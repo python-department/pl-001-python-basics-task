@@ -1,5 +1,3 @@
-"""Enumerations shared by the part6 modules."""
-
 from enum import StrEnum
 
 
