@@ -41,19 +41,33 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from typing import Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
+from .table_render import TableRenderStr
 
-
-# TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -80,8 +94,79 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+    words = line.split()
+
+    match words:
+        case ["help"]:
+            print(HELP_TEXT)
+
+        case ["exit"]:
+            return False
+
+        case ["show"]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.id_to_product, TABLE_HEADERS_PRODUCT
+                )
+            )
+
+        case ["stats"]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat, TABLE_HEADERS_STATS
+                )
+            )
+
+        case ["read", product_id_text]:
+            product_id = int(product_id_text)
+            product = product_crud.read_product(product_id)
+            print(product)
+
+        case ["delete", product_id_text]:
+            product_id = int(product_id_text)
+            product_id = product_crud.delete_product(product_id)
+            print(product_id)
+
+        case ["create", *name_parts, price_text, quantity_text] if name_parts:
+            name = " ".join(name_parts)
+            price = Decimal(price_text)
+            quantity = int(quantity_text)
+
+            fields = {
+                NAME_KEY: name,
+                PRICE_KEY: price,
+                QUANTITY_KEY: quantity,
+            }
+
+            product_id = product_crud.create_product(fields)
+            print(product_id)
+
+        case ["update", product_id_text, *name_parts, price_text, quantity_text] if (
+            name_parts
+        ):
+            product_id = int(product_id_text)
+            name = " ".join(name_parts)
+            price = Decimal(price_text)
+            quantity = int(quantity_text)
+
+            fields = {
+                NAME_KEY: name,
+                PRICE_KEY: price,
+                QUANTITY_KEY: quantity,
+            }
+
+            product = product_crud.update_product(product_id, fields)
+            print(product)
+
+        case _:
+            known_commands = {command.value for command in Command}
+
+            if words and words[0] in known_commands:
+                print(f"{line!r} names a command but its arguments are invalid")
+            else:
+                print(f"{line!r} is not a command")
+
+    return True
 
 
 def main() -> None:
