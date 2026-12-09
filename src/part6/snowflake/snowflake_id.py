@@ -138,13 +138,16 @@ def get_snowflake_id_generator(
         next_sequence_id += 1
 
         if sequence_id > SEQUENCE_ID_MAX:
-            raise ValueError(f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {sequence_id}")
+            raise ValueError(
+                f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {sequence_id}"
+            )
         if current_ms > TIMESTAMP_MS_MAX:
-            raise ValueError(f"timestamp {current_ms} ms overflows {TIMESTAMP_MS_MAX} ms")
+            raise ValueError(
+                f"timestamp {current_ms} ms overflows {TIMESTAMP_MS_MAX} ms"
+            )
 
         return (
             (current_ms << TIMESTAMP_SHIFT) | (node_id << NODE_ID_SHIFT) | sequence_id
         )
 
     return generator
-

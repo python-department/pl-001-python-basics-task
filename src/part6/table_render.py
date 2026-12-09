@@ -63,5 +63,32 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        rows = [
+            (str(key), list(value.get_cell_representation(str(key))))
+            for key, value in data.items()
+        ]
+        for row_label, cells in rows:
+            if len(cells) != len(headers):
+                raise ValueError(
+                    f"row {row_label!r} has {len(cells)} cells, expected {len(headers)}"
+                )
+
+        widths = [len(header) for header in headers]
+        for _, cells in rows:
+            for column, cell in enumerate(cells):
+                widths[column] = max(widths[column], len(cell))
+
+        def format_row(cells: Sequence[str]) -> str:
+            padded_cells = [
+                f" {cell}{' ' * (width - len(cell))} {cls.COLUMN_DELIMITER}"
+                for cell, width in zip(cells, widths, strict=True)
+            ]
+            return cls.COLUMN_DELIMITER + "".join(padded_cells)
+
+        separator_row = cls.COLUMN_DELIMITER + "".join(
+            f"{'-' * (width + 2)}{cls.COLUMN_DELIMITER}" for width in widths
+        )
+
+        lines: list[str] = [format_row(headers), separator_row]
+        lines.extend(format_row(cells) for _, cells in rows)
+        return "\n".join(lines)

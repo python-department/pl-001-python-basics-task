@@ -15,7 +15,6 @@ changing a width keeps everything else consistent.
 from typing import Final
 
 
-
 # Twitter's original Snowflake epoch: 2010-11-04 01:42:54.657 UTC.
 EPOCH_MS_DEFAULT: Final[int] = 1288834974657
 
@@ -32,7 +31,6 @@ TIMESTAMP_MS_MAX: Final[int] = 2**TIMESTAMP_BITS - 1
 NODE_ID_MAX: Final[int] = 2**NODE_ID_BITS - 1
 SEQUENCE_ID_MAX: Final[int] = 2**SEQUENCE_ID_BITS - 1
 
-# Здесь можно добавить собственные вспомогательные константы
 # Bit offset of each field inside the identifier.
 NODE_ID_SHIFT: Final[int] = SEQUENCE_ID_BITS
 TIMESTAMP_SHIFT: Final[int] = NODE_ID_BITS + SEQUENCE_ID_BITS

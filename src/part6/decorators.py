@@ -13,6 +13,7 @@ a success, whatever the returned value is, ``None`` included.
 
 from collections.abc import Callable
 from functools import wraps
+
 from .models.stats import CallStat
 
 
@@ -67,12 +68,11 @@ def collect_stats[**P, R](
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             try:
                 result = func(*args, **kwargs)
-                registry[key].amount_success += 1
-            except exceptions_allowed as e:
+            except exceptions_allowed:
                 registry[key].amount_fail += 1
-                raise e
-            except Exception as e:
-                raise e
+                raise
+
+            registry[key].amount_success += 1
             return result
 
         return wrapper

@@ -22,16 +22,28 @@ be shared by every instance and live for the lifetime of the process.
 """
 
 from collections.abc import Callable
-from .models.stats import CallStat
-from decimal import Decimal
-from typing import Any
 from copy import deepcopy
+from typing import Any
 
-from .decorators import Registry
+from .decorators import Registry, collect_stats
+from .enumerations import Command
 from .models.product import Product
 from .snowflake.snowflake_id import get_snowflake_id_generator
-from .enumerations import Command
-from .decorators import collect_stats
+
+
+# Counters of the four operations, shared by every instance of the store and
+# living for the lifetime of the process. The decorators below fill it with
+# one zeroed CallStat each, in the order CREATE, READ, UPDATE, DELETE.
+STATS_REGISTRY: Registry = {}
+
+collect_create_stats = collect_stats(
+    Command.CREATE, STATS_REGISTRY, (ValueError, KeyError)
+)
+collect_read_stats = collect_stats(Command.READ, STATS_REGISTRY, (KeyError,))
+collect_update_stats = collect_stats(
+    Command.UPDATE, STATS_REGISTRY, (ValueError, KeyError)
+)
+collect_delete_stats = collect_stats(Command.DELETE, STATS_REGISTRY, (KeyError,))
 
 
 class ProductCrud:
@@ -40,23 +52,15 @@ class ProductCrud:
     The call statistics of the operations are shared by every instance.
     """
 
-    registry = {str(Command.CREATE): CallStat(), str(Command.READ): CallStat(), str(Command.UPDATE): CallStat(), str(Command.DELETE): CallStat()}
-    decorators = {Command.CREATE: collect_stats(Command.CREATE, registry, (ValueError, KeyError)),\
-                 Command.READ: collect_stats(Command.READ, registry, (KeyError,)), \
-                 Command.UPDATE: collect_stats(Command.UPDATE, registry, (ValueError, KeyError)), \
-                 Command.DELETE: collect_stats(Command.DELETE, registry, (KeyError,)), \
-                 }
-
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         """Initialise an empty store.
 
         Args:
             id_generator: A zero-argument function returning the identifier
                 for a new product. It is expected to return an identifier that
-                the store does not use yet. When ``None``, a new generator
-                from
-                :func:`~src.part6.snowflake.get_snowflake_id_generator`
-                with the default settings is used.
+                the store does not use yet. When ``None``, a new generator from
+                :func:`~src.part6.snowflake.get_snowflake_id_generator` with
+                the default settings is used.
         """
         if id_generator is not None:
             self.id_generator = id_generator
@@ -81,14 +85,15 @@ class ProductCrud:
     def command_name_to_stat(self) -> Registry:
         """A snapshot of the call statistics of the four operations.
 
-        The statistics are shared by every instance, so the snapshot counts the
-        calls made through all of them. Every access builds a deep copy: neither
-        changing the returned dictionary nor changing a record in it affects the
-        statistics, and later calls do not show up in an earlier snapshot.
+        The statistics are shared by every instance, so the snapshot counts
+        the calls made through all of them. Every access builds a deep copy:
+        neither changing the returned dictionary nor changing a record in it
+        affects the statistics, and later calls do not show up in an earlier
+        snapshot.
         """
-        return deepcopy(self.registry)
-    
-    @decorators[Command.CREATE]
+        return deepcopy(STATS_REGISTRY)
+
+    @collect_create_stats
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
 
@@ -110,13 +115,14 @@ class ProductCrud:
         product = Product.from_dict(fields)
         if product.name in self.names:
             raise KeyError(f"product name '{product.name}' is already taken")
-        id = self.id_generator()
-        self.names.add(product.name)
-        self.storage[id] = product
 
-        return id
-    
-    @decorators[Command.READ]
+        product_id = self.id_generator()
+        self.storage[product_id] = product
+        self.names.add(product.name)
+
+        return product_id
+
+    @collect_read_stats
     def read_product(self, product_id: int) -> Product:
         """Return the product stored under ``product_id``.
 
@@ -133,9 +139,10 @@ class ProductCrud:
         """
         if product_id not in self.storage:
             raise KeyError(f"no product with id {product_id}")
+
         return self.storage[product_id]
-    
-    @decorators[Command.UPDATE]
+
+    @collect_update_stats
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
         """Change the fields of the product stored under ``product_id``.
 
@@ -164,31 +171,24 @@ class ProductCrud:
         if product_id not in self.storage:
             raise KeyError(f"no product with id {product_id}")
 
-        if not (new_name := fields.get("name")):
-            new_name = self.storage[product_id].name
+        old_product = self.storage[product_id]
+        new_product = old_product.get_merged_data(fields)
 
-        if not (new_price := fields.get("price")):
-            new_price = self.storage[product_id].price
+        if new_product.name in self.names and new_product.name != old_product.name:
+            raise KeyError(f"product name '{new_product.name}' is already taken")
 
-        if not (new_quantity := fields.get("quantity")):
-             new_quantity = self.storage[product_id].quantity
+        self.names.remove(old_product.name)
+        self.names.add(new_product.name)
+        self.storage[product_id] = new_product
 
-        if new_name in self.names and new_name != self.storage[product_id].name:
-            raise KeyError(f"product name '{new_name}' is already taken")
+        return new_product
 
-        self.names.remove(self.storage[product_id].name)
-        self.names.add(new_name)
-        self.storage[product_id] = Product(new_name, new_price, new_quantity)
-        return self.storage[product_id]
-
-        
-
-    @decorators[Command.DELETE]
+    @collect_delete_stats
     def delete_product(self, product_id: int) -> int:
         """Remove the product stored under ``product_id``.
 
         Args:
-            product_id: The identifier of the product to remove.
+            product_id: The identifier to remove.
 
         Returns:
             ``product_id``.
@@ -201,4 +201,5 @@ class ProductCrud:
 
         self.names.remove(self.storage[product_id].name)
         del self.storage[product_id]
+
         return product_id

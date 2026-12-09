@@ -3,7 +3,6 @@
 from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
-from math import isnan, isinf
 
 
 # Keys of the fields in the dictionaries a product is built from.
@@ -50,7 +49,7 @@ class Product:
             ``name: cordless drill, price: 89.90, quantity: 12``. The price
             has :data:`PRICE_PRECISION` fractional digits.
         """
-        return f"name: {self.name}, price: {self.price:.2f}, quantity: {self.quantity}" # Проверить, может быть баги
+        return f"name: {self.name}, price: {self.price:.2f}, quantity: {self.quantity}"
 
     @classmethod
     def from_dict(cls, fields: dict[str, Any]) -> Self:
@@ -58,7 +57,7 @@ class Product:
 
         Args:
             fields: A dictionary with the ``name``, ``price`` and ``quantity``
-                keys (see :data:`NAME_KEY`, :data:`PRICE_KEY` and
+                keys (see :data:`NAME_KEY`, :data:`PRICE_KEY`,
                 :data:`QUANTITY_KEY`). ``price`` is a
                 :class:`~decimal.Decimal` amount. Any other key is ignored and
                 the dictionary is not modified.
@@ -71,14 +70,14 @@ class Product:
             ValueError: If a value is rejected by the property it is assigned
                 to.
         """
-        return cls(fields["name"], fields["price"], fields["quantity"]) # могут быть баги
+        return cls(fields[NAME_KEY], fields[PRICE_KEY], fields[QUANTITY_KEY])
 
     def get_merged_data(self, fields: dict[str, Any]) -> Self:
         """Build a new product from this one with some fields replaced.
 
         Args:
             fields: A dictionary with any of the ``name``, ``price`` and
-                ``quantity`` keys (see :data:`NAME_KEY`, :data:`PRICE_KEY` and
+                ``quantity`` keys (see :data:`NAME_KEY`, :data:`PRICE_KEY`,
                 :data:`QUANTITY_KEY`). ``price`` is a
                 :class:`~decimal.Decimal` amount. Any other key is ignored and
                 the dictionary is not modified.
@@ -92,16 +91,11 @@ class Product:
             ValueError: If a value is rejected by the property it is assigned
                 to.
         """
-        if not (new_name := fields.get("name")):
-            new_name = self.name
-
-        if not (new_price := fields.get("price")):
-            new_price = self.price
-
-        if not (new_quantity := fields.get("quantity")):
-             new_quantity = self.quantity
-        
-        return type(self)(new_name, new_price, new_quantity) # могут быть баги
+        return type(self)(
+            fields.get(NAME_KEY, self.name),
+            fields.get(PRICE_KEY, self.price),
+            fields.get(QUANTITY_KEY, self.quantity),
+        )
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one product row, left to right.
@@ -114,7 +108,6 @@ class Product:
             ``[cell_id, name, price, quantity]`` with every value rendered to
             ``str``. The price has :data:`PRICE_PRECISION` fractional digits.
         """
-
         return [str(cell_id), str(self.name), f"{self.price:.2f}", str(self.quantity)]
 
     @property
@@ -129,17 +122,16 @@ class Product:
             ValueError: On assignment of a name that is empty or holds nothing
                 but whitespace; the previous name is kept.
         """
-        return self.name
+        return self._name
 
     @name.setter
     def name(self, value: str) -> None:
-        name_words = value.split()
-        normalized_name = " ".join(name_words).lower()
+        normalized_name = " ".join(value.split()).lower()
 
         if not normalized_name:
-            raise ValueError(f"A product name cannot be empty or blank")
+            raise ValueError("A product name cannot be empty or blank")
 
-        self.name = normalized_name
+        self._name = normalized_name
 
     @property
     def price(self) -> Decimal:
@@ -153,20 +145,21 @@ class Product:
                 number, either as passed or after rounding; the previous price
                 is kept.
         """
-        return self.price
+        return self._price
 
     @price.setter
     def price(self, value: Decimal) -> None:
+        decimal_price = Decimal(value)
 
-        if value <= Decimal(0) or Decimal.is_finite(value): # Может быть баг
-            raise ValueError(f"A price must be a positive number, got {value}")
+        if not decimal_price.is_finite() or decimal_price <= Decimal(0):
+            raise ValueError(f"A price must be a positive number, got {decimal_price}")
 
-        value = value.quantize(PRICE_STEP, ROUND_HALF_UP)
+        rounded_price = decimal_price.quantize(PRICE_STEP, ROUND_HALF_UP)
 
-        if value <= Decimal(0) or Decimal.is_finite(value): # Может быть баг
-            raise ValueError(f"A price must be a positive number, got {value}")
+        if rounded_price <= Decimal(0):
+            raise ValueError(f"A price must be a positive number, got {rounded_price}")
 
-        self.price = value
+        self._price = rounded_price
 
     @property
     def quantity(self) -> int:
@@ -176,10 +169,11 @@ class Product:
             ValueError: On assignment of a negative number; the previous
                 quantity is kept.
         """
-        return self.quantity
+        return self._quantity
 
     @quantity.setter
     def quantity(self, value: int) -> None:
         if value < 0:
             raise ValueError(f"A quantity cannot be negative, got {value}")
-        self.quantity = value
+
+        self._quantity = value
