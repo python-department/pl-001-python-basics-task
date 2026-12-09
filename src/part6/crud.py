@@ -62,7 +62,7 @@ class ProductCrud:
         old_product = self._storage[product_id]
         updated_product = old_product.get_merged_data(fields)
 
-        existing_id = self._name_to_id.get(updated_product.name)  # шаг 3: O(1)
+        existing_id = self._name_to_id.get(updated_product.name)
         if (existing_id is not None) and (existing_id != product_id):
             raise KeyError(f"product name '{updated_product.name}' is already taken")
 

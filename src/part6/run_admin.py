@@ -8,10 +8,8 @@ from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .table_render import TableRenderStr
 
 
-# Text shown before each line of console input is read.
 PROMPT: Final[str] = "admin> "
 
-# Command reference printed by the ``help`` command, one command per line.
 HELP_TEXT: Final[str] = """Available commands:
   help                                       show this message
   exit                                       leave the console
