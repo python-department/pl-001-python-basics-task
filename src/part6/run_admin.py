@@ -41,19 +41,61 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation
-from typing import Final
+from decimal import Decimal, InvalidOperation
+from typing import Any, Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
+from .table_render import TableRenderStr
 
-
-# TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting.
+"""
+
+_MIN_ARGUMENTS: Final[dict[Command, int]] = {
+    Command.HELP: 0,
+    Command.EXIT: 0,
+    Command.SHOW: 0,
+    Command.CREATE: 3,
+    Command.READ: 1,
+    Command.UPDATE: 4,
+    Command.DELETE: 1,
+    Command.STATS: 0,
+}
+
+
+def _parse_product_fields(args: list[str]) -> dict[str, Any]:
+    *name_words, price, quantity = args
+    return {
+        NAME_KEY: " ".join(name_words),
+        PRICE_KEY: Decimal(price),
+        QUANTITY_KEY: int(quantity),
+    }
+
+
+def _arguments_fit(command: Command, args: list[str]) -> bool:
+    minimum = _MIN_ARGUMENTS[command]
+    if command is Command.CREATE or command is Command.UPDATE:
+        return len(args) >= minimum
+    return len(args) == minimum
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -80,8 +122,40 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+    words = line.split()
+    if not words or words[0] not in Command:
+        print(f"{line!r} is not a command")
+        return True
+
+    verb, *args = words
+    command = Command(verb)
+    if not _arguments_fit(command, args):
+        print(f"{line!r} names a command but its arguments are invalid")
+        return True
+
+    match command:
+        case Command.EXIT:
+            return False
+        case Command.HELP:
+            print(HELP_TEXT)
+        case Command.SHOW:
+            data = product_crud.id_to_product
+            print(TableRenderStr.render_table(data, TABLE_HEADERS_PRODUCT))
+        case Command.STATS:
+            stats = product_crud.command_name_to_stat
+            print(TableRenderStr.render_table(stats, TABLE_HEADERS_STATS))
+        case Command.CREATE:
+            print(product_crud.create_product(_parse_product_fields(args)))
+        case Command.READ:
+            print(product_crud.read_product(int(args[0])))
+        case Command.UPDATE:
+            product_id = int(args[0])
+            fields = _parse_product_fields(args[1:])
+            print(product_crud.update_product(product_id, fields))
+        case Command.DELETE:
+            print(product_crud.delete_product(int(args[0])))
+
+    return True
 
 
 def main() -> None:
