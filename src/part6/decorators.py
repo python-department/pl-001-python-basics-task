@@ -11,6 +11,7 @@ exception types the decorator was told to count. A call that returns counts as
 a success, whatever the returned value is, ``None`` included.
 """
 
+import functools
 from collections.abc import Callable
 
 from .models.stats import CallStat
@@ -57,5 +58,22 @@ def collect_stats[**P, R](
         record is left untouched.
     """
 
-    # TODO: реализуйте декоратор
-    return lambda function: function
+    def decorator(function: Callable[P, R]) -> Callable[P, R]:
+        if key in registry:
+            raise KeyError(f"stats key {key!r} is already registered")
+        registry[key] = CallStat()
+
+        @functools.wraps(function)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            try:
+                result = function(*args, **kwargs)
+            except exceptions_allowed:
+                registry[key].amount_fail += 1
+                raise
+            else:
+                registry[key].amount_success += 1
+                return result
+
+        return wrapper
+
+    return decorator
