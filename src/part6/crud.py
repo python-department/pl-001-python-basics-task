@@ -22,11 +22,28 @@ be shared by every instance and live for the lifetime of the process.
 """
 
 from collections.abc import Callable
-from decimal import Decimal
+from copy import deepcopy
 from typing import Any
 
-from .decorators import Registry
+from .decorators import Registry, collect_stats
+from .enumerations import Command
 from .models.product import Product
+from .snowflake.snowflake_id import get_snowflake_id_generator
+
+
+# Counters of the four operations, shared by every instance of the store and
+# living for the lifetime of the process. The decorators below fill it with
+# one zeroed CallStat each, in the order CREATE, READ, UPDATE, DELETE.
+STATS_REGISTRY: Registry = {}
+
+collect_create_stats = collect_stats(
+    Command.CREATE, STATS_REGISTRY, (ValueError, KeyError)
+)
+collect_read_stats = collect_stats(Command.READ, STATS_REGISTRY, (KeyError,))
+collect_update_stats = collect_stats(
+    Command.UPDATE, STATS_REGISTRY, (ValueError, KeyError)
+)
+collect_delete_stats = collect_stats(Command.DELETE, STATS_REGISTRY, (KeyError,))
 
 
 class ProductCrud:
@@ -35,21 +52,23 @@ class ProductCrud:
     The call statistics of the operations are shared by every instance.
     """
 
-    # TODO: определите объекты, необходимые для хранения общих статистик,
-    # см. TASK.md
-
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         """Initialise an empty store.
 
         Args:
             id_generator: A zero-argument function returning the identifier
                 for a new product. It is expected to return an identifier that
-                the store does not use yet. When ``None``, a new generator
-                from
-                :func:`~src.part6.snowflake.get_snowflake_id_generator`
-                with the default settings is used.
+                the store does not use yet. When ``None``, a new generator from
+                :func:`~src.part6.snowflake.get_snowflake_id_generator` with
+                the default settings is used.
         """
-        # TODO: реализуйте функцию
+        if id_generator is not None:
+            self.id_generator = id_generator
+        else:
+            self.id_generator = get_snowflake_id_generator()
+
+        self.storage: dict[int, Product] = {}
+        self.names: set[str] = set()
 
     @property
     def id_to_product(self) -> dict[int, Product]:
@@ -60,21 +79,21 @@ class ProductCrud:
         operations on the store do not show up in an earlier snapshot. Reading
         it is not counted in the call statistics.
         """
-        # TODO: реализуйте функцию
-        return {}
+        return deepcopy(self.storage)
 
     @property
     def command_name_to_stat(self) -> Registry:
         """A snapshot of the call statistics of the four operations.
 
-        The statistics are shared by every instance, so the snapshot counts the
-        calls made through all of them. Every access builds a deep copy: neither
-        changing the returned dictionary nor changing a record in it affects the
-        statistics, and later calls do not show up in an earlier snapshot.
+        The statistics are shared by every instance, so the snapshot counts
+        the calls made through all of them. Every access builds a deep copy:
+        neither changing the returned dictionary nor changing a record in it
+        affects the statistics, and later calls do not show up in an earlier
+        snapshot.
         """
-        # TODO: реализуйте функцию
-        return {}
+        return deepcopy(STATS_REGISTRY)
 
+    @collect_create_stats
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
 
@@ -93,9 +112,17 @@ class ProductCrud:
             ValueError: If the product model rejects a value, or the id
                 generator raises it.
         """
-        # TODO: реализуйте функцию
-        return 0
+        product = Product.from_dict(fields)
+        if product.name in self.names:
+            raise KeyError(f"product name '{product.name}' is already taken")
 
+        product_id = self.id_generator()
+        self.storage[product_id] = product
+        self.names.add(product.name)
+
+        return product_id
+
+    @collect_read_stats
     def read_product(self, product_id: int) -> Product:
         """Return the product stored under ``product_id``.
 
@@ -110,9 +137,12 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
+        if product_id not in self.storage:
+            raise KeyError(f"no product with id {product_id}")
 
+        return self.storage[product_id]
+
+    @collect_update_stats
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
         """Change the fields of the product stored under ``product_id``.
 
@@ -138,14 +168,27 @@ class ProductCrud:
         When either is raised, the product is left unchanged, including the
         fields whose new values are valid.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
+        if product_id not in self.storage:
+            raise KeyError(f"no product with id {product_id}")
 
+        old_product = self.storage[product_id]
+        new_product = old_product.get_merged_data(fields)
+
+        if new_product.name in self.names and new_product.name != old_product.name:
+            raise KeyError(f"product name '{new_product.name}' is already taken")
+
+        self.names.remove(old_product.name)
+        self.names.add(new_product.name)
+        self.storage[product_id] = new_product
+
+        return new_product
+
+    @collect_delete_stats
     def delete_product(self, product_id: int) -> int:
         """Remove the product stored under ``product_id``.
 
         Args:
-            product_id: The identifier of the product to remove.
+            product_id: The identifier to remove.
 
         Returns:
             ``product_id``.
@@ -153,5 +196,10 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return 0
+        if product_id not in self.storage:
+            raise KeyError(f"no product with id {product_id}")
+
+        self.names.remove(self.storage[product_id].name)
+        del self.storage[product_id]
+
+        return product_id
