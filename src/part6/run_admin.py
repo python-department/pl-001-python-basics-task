@@ -47,13 +47,23 @@ from typing import Final
 from .crud import ProductCrud
 
 
-# TODO: задайте приглашение и текст справки, см. TASK.md
-
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:

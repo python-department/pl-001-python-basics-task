@@ -22,6 +22,7 @@ be shared by every instance and live for the lifetime of the process.
 """
 
 from collections.abc import Callable
+from .models.stats import CallStat
 from decimal import Decimal
 from typing import Any
 from copy import deepcopy
@@ -39,10 +40,12 @@ class ProductCrud:
     The call statistics of the operations are shared by every instance.
     """
 
-    # TODO: определите объекты, необходимые для хранения общих статистик,
-    # см. TASK.md
-    registry = {Command.CREATE: }
-    stats = collect_stats("123", )
+    registry = {str(Command.CREATE): CallStat(), str(Command.READ): CallStat(), str(Command.UPDATE): CallStat(), str(Command.DELETE): CallStat()}
+    decorators = {Command.CREATE: collect_stats(Command.CREATE, registry, (ValueError, KeyError)),\
+                 Command.READ: collect_stats(Command.READ, registry, (KeyError,)), \
+                 Command.UPDATE: collect_stats(Command.UPDATE, registry, (ValueError, KeyError)), \
+                 Command.DELETE: collect_stats(Command.DELETE, registry, (KeyError,)), \
+                 }
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         """Initialise an empty store.
@@ -60,7 +63,8 @@ class ProductCrud:
         else:
             self.id_generator = get_snowflake_id_generator()
 
-        self.storage = {}
+        self.storage: dict[int, Product] = {}
+        self.names: set[str] = set()
 
     @property
     def id_to_product(self) -> dict[int, Product]:
@@ -82,9 +86,9 @@ class ProductCrud:
         changing the returned dictionary nor changing a record in it affects the
         statistics, and later calls do not show up in an earlier snapshot.
         """
-        # TODO: реализуйте функцию
-        return {}
-
+        return deepcopy(self.registry)
+    
+    @decorators[Command.CREATE]
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
 
@@ -103,9 +107,16 @@ class ProductCrud:
             ValueError: If the product model rejects a value, or the id
                 generator raises it.
         """
-        # TODO: реализуйте функцию
-        return 0
+        product = Product.from_dict(fields)
+        if product.name in self.names:
+            raise KeyError(f"product name '{product.name}' is already taken")
+        id = self.id_generator()
+        self.names.add(product.name)
+        self.storage[id] = product
 
+        return id
+    
+    @decorators[Command.READ]
     def read_product(self, product_id: int) -> Product:
         """Return the product stored under ``product_id``.
 
@@ -120,9 +131,11 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
-
+        if product_id not in self.storage:
+            raise KeyError(f"no product with id {product_id}")
+        return self.storage[product_id]
+    
+    @decorators[Command.UPDATE]
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
         """Change the fields of the product stored under ``product_id``.
 
@@ -148,9 +161,29 @@ class ProductCrud:
         When either is raised, the product is left unchanged, including the
         fields whose new values are valid.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
+        if product_id not in self.storage:
+            raise KeyError(f"no product with id {product_id}")
 
+        if not (new_name := fields.get("name")):
+            new_name = self.storage[product_id].name
+
+        if not (new_price := fields.get("price")):
+            new_price = self.storage[product_id].price
+
+        if not (new_quantity := fields.get("quantity")):
+             new_quantity = self.storage[product_id].quantity
+
+        if new_name in self.names and new_name != self.storage[product_id].name:
+            raise KeyError(f"product name '{new_name}' is already taken")
+
+        self.names.remove(self.storage[product_id].name)
+        self.names.add(new_name)
+        self.storage[product_id] = Product(new_name, new_price, new_quantity)
+        return self.storage[product_id]
+
+        
+
+    @decorators[Command.DELETE]
     def delete_product(self, product_id: int) -> int:
         """Remove the product stored under ``product_id``.
 
@@ -163,5 +196,9 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return 0
+        if product_id not in self.storage:
+            raise KeyError(f"no product with id {product_id}")
+
+        self.names.remove(self.storage[product_id].name)
+        del self.storage[product_id]
+        return product_id
