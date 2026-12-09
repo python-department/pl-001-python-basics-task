@@ -35,8 +35,11 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
+    # Character the separator row under the headers is drawn with.
+    _SEPARATOR_CHAR: Final[str] = "-"
+    # Space put on each side of a cell between it and the delimiters.
+    _CELL_PADDING: Final[str] = " "
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +67,46 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        table = [list(headers)]
+
+        for row_id, value in data.items():
+            cells = list(value.get_cell_representation(str(row_id)))
+
+            if len(cells) != len(headers):
+                raise ValueError(
+                    f"row {row_id} has {len(cells)} cells, expected {len(headers)}"
+                )
+
+            table.append(cells)
+
+        widths = [max(len(cell) for cell in column) for column in zip(*table)]
+        lines = [cls._get_row_str(table[0], widths), cls._get_separator_str(widths)]
+
+        for cells in table[1:]:
+            lines.append(cls._get_row_str(cells, widths))
+
+        return "\n".join(lines)
+
+    @classmethod
+    def _get_row_str(cls, cells: list[str], widths: list[int]) -> str:
+        cells_with_spaces = []
+
+        for cell, width in zip(cells, widths):
+            cells_with_spaces.append(
+                f"{cls._CELL_PADDING}{cell.ljust(width)}{cls._CELL_PADDING}"
+            )
+
+        middle = cls.COLUMN_DELIMITER.join(cells_with_spaces)
+
+        return f"{cls.COLUMN_DELIMITER}{middle}{cls.COLUMN_DELIMITER}"
+
+    @classmethod
+    def _get_separator_str(cls, widths: list[int]) -> str:
+        dashes = []
+
+        for width in widths:
+            dashes.append(cls._SEPARATOR_CHAR * (width + 2 * len(cls._CELL_PADDING)))
+
+        middle = cls.COLUMN_DELIMITER.join(dashes)
+
+        return f"{cls.COLUMN_DELIMITER}{middle}{cls.COLUMN_DELIMITER}"

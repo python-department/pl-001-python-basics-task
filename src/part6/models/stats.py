@@ -1,6 +1,20 @@
 """Model of the call statistics gathered for a single function."""
 
 from collections.abc import Sequence
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Final
+
+
+RATE_PRECISION: Final[int] = 2
+RATE_STEP: Final[Decimal] = Decimal(1).scaleb(-RATE_PRECISION)
+PERCENT: Final[int] = 100
+
+
+def check_counter(value: int) -> int:
+    if value < 0:
+        raise ValueError(f"A counter cannot have a negative value, got {value}")
+
+    return value
 
 
 class CallStat:
@@ -20,7 +34,8 @@ class CallStat:
         Raises:
             ValueError: If either value is negative.
         """
-        # TODO: реализуйте функцию
+        self.amount_fail = amount_fail
+        self.amount_success = amount_success
 
     @property
     def amount_fail(self) -> int:
@@ -30,13 +45,11 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_fail
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        self._amount_fail = check_counter(value)
 
     @property
     def amount_success(self) -> int:
@@ -46,13 +59,11 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_success
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        self._amount_success = check_counter(value)
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one statistics row, left to right.
@@ -67,5 +78,20 @@ class CallStat:
             fractional digits and a ``%`` sign, for example ``66.67%``. A
             function that was never called has the rate ``0.00%``.
         """
-        # TODO: реализуйте функцию
-        return []
+        success = self.amount_success
+        fails = self.amount_fail
+
+        return [cell_id, str(success), str(fails), get_success_rate_str(success, fails)]
+
+
+def get_success_rate_str(success: int, fails: int) -> str:
+    calls = success + fails
+
+    if calls == 0:
+        rate = Decimal(0)
+    else:
+        rate = Decimal(success * PERCENT) / calls
+
+    rate = rate.quantize(RATE_STEP, rounding=ROUND_HALF_UP)
+
+    return f"{rate}%"
