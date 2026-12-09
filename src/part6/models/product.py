@@ -18,8 +18,8 @@ PRICE_PRECISION: Final[int] = 2
 # Quantisation step derived from PRICE_PRECISION.
 PRICE_STEP: Final[Decimal] = Decimal(1).scaleb(-PRICE_PRECISION)
 
-# Normalize Functions
 
+# Normalize Functions
 def normalize_product_price(price: Decimal) -> Decimal:
     """Round a price to the precision every stored record uses.
 
