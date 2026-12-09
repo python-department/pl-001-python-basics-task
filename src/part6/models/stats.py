@@ -1,6 +1,10 @@
 """Model of the call statistics gathered for a single function."""
 
 from collections.abc import Sequence
+from typing import Final
+
+
+SUCCESS_RATE_PRECISION: Final[int] = 2
 
 
 class CallStat:
@@ -20,7 +24,8 @@ class CallStat:
         Raises:
             ValueError: If either value is negative.
         """
-        # TODO: реализуйте функцию
+        self.amount_fail = amount_fail
+        self.amount_success = amount_success
 
     @property
     def amount_fail(self) -> int:
@@ -30,13 +35,13 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_fail
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        if value < 0:
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        self._amount_fail = value
 
     @property
     def amount_success(self) -> int:
@@ -46,13 +51,19 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_success
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        if value < 0:
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        self._amount_success = value
+
+    def _fraction(self) -> float:
+        if self.amount_success + self.amount_fail == 0:
+            return 0.0
+        fraction = self.amount_success / (self.amount_success + self.amount_fail) * 100
+        return fraction
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one statistics row, left to right.
@@ -67,5 +78,9 @@ class CallStat:
             fractional digits and a ``%`` sign, for example ``66.67%``. A
             function that was never called has the rate ``0.00%``.
         """
-        # TODO: реализуйте функцию
-        return []
+        return [
+            cell_id,
+            str(self.amount_success),
+            str(self.amount_fail),
+            f"{self._fraction():.{SUCCESS_RATE_PRECISION}f}%",
+        ]
