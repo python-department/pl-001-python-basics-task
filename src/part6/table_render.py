@@ -35,8 +35,16 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
+    SEPARATOR_CHAR: Final[str] = "-"
+    CELL_PADDING: Final[int] = 2
+
+    @classmethod
+    def _format_row(cls, row: Sequence[str], col_length: list[int]) -> str:
+        line = cls.COLUMN_DELIMITER
+        for cell, width in zip(row, col_length, strict=True):
+            line = f"{line} {cell.ljust(width)} {cls.COLUMN_DELIMITER}"
+        return line
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +72,27 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        rows: list[Sequence[str]] = []
+        for key, item in data.items():
+            row = item.get_cell_representation(str(key))
+            if len(row) != len(headers):
+                raise ValueError(f"Expected {len(headers)} cells, got {len(row)}")
+            rows.append(row)
+
+        col_length = [len(header) for header in headers]
+        for row in rows:
+            for index, element in enumerate(row):
+                col_length[index] = max(col_length[index], len(element))
+
+        string_headers = cls._format_row(headers, col_length)
+
+        separator = cls.COLUMN_DELIMITER
+        for width in col_length:
+            dashes = cls.SEPARATOR_CHAR * (width + cls.CELL_PADDING)
+            separator = f"{separator}{dashes}{cls.COLUMN_DELIMITER}"
+
+        table = [string_headers, separator]
+        for row in rows:
+            table.append(cls._format_row(row, col_length))
+
+        return "\n".join(table)
