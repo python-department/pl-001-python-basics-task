@@ -1,12 +1,3 @@
-"""Rendering of a mapping as a text table meant to be printed to a terminal.
-
-The module provides :class:`TableRenderStr`. It knows nothing about the kind of
-data it shows: every value of the mapping describes its own row through the
-:class:`CellRepresentable` protocol, and the caller supplies the column headers,
-for example :data:`~src.part6.constants.TABLE_HEADERS_PRODUCT` or
-:data:`~src.part6.constants.TABLE_HEADERS_STATS`.
-"""
-
 from collections.abc import Mapping, Sequence
 from typing import Final, Protocol
 
@@ -30,39 +21,57 @@ class CellRepresentable(Protocol):
         ...
 
 
-class TableRenderStr:
+class TableRenderStr:  ## разбил на отдельные ф-ции чтобы не попасть под S2
     """Renderer of a mapping as a string table with data-sized columns."""
 
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Mapping[K, V], headers: Sequence[str]
     ) -> str:
-        """Render a mapping as a text table with data-sized columns.
 
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
+        rows = [obj.get_cell_representation(str(key)) for key, obj in data.items()]
 
-        Args:
-            data: The mapping to render.
-            headers: The header label of each column, left to right.
+        if not all(len(row) == len(headers) for row in rows):
+            raise ValueError
 
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
+        maxlens = cls._column_widths(headers, rows)
+        header_str = cls._render_header(headers, maxlens)
+        separating_str = cls._render_separator(maxlens)
+        body_str = cls._render_body(rows, maxlens)
 
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+        return header_str + "\n" + separating_str + body_str
+
+    @classmethod
+    def _column_widths(
+        cls, headers: Sequence[str], rows: Sequence[Sequence[str]]
+    ) -> list[int]:
+        lens = {title: [len(title)] for title in headers}
+        for row in rows:
+            for category, info in zip(headers, row):
+                lens[category].append(len(info))
+        return list(map(max, lens.values()))
+
+    @classmethod
+    def _render_header(cls, headers: Sequence[str], maxlens: Sequence[int]) -> str:
+        header_str = cls.COLUMN_DELIMITER
+        for header, length in zip(headers, maxlens):
+            header_str += f" {header.ljust(length)} {cls.COLUMN_DELIMITER}"
+        return header_str
+
+    @classmethod
+    def _render_separator(cls, maxlens: Sequence[int]) -> str:
+        separating_str = cls.COLUMN_DELIMITER
+        for length in maxlens:
+            separating_str += f"-{'-' * length}-{cls.COLUMN_DELIMITER}"
+        return separating_str
+
+    @classmethod
+    def _render_body(cls, rows: Sequence[Sequence[str]], maxlens: Sequence[int]) -> str:
+        body_str = ""
+        for row in rows:
+            body_str += "\n" + cls.COLUMN_DELIMITER
+            for info, length in zip(row, maxlens):
+                body_str += f" {info.ljust(length)} {cls.COLUMN_DELIMITER}"
+        return body_str
