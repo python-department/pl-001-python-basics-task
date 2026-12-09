@@ -24,9 +24,13 @@ be shared by every instance and live for the lifetime of the process.
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
+from copy import deepcopy
 
 from .decorators import Registry
 from .models.product import Product
+from .snowflake.snowflake_id import get_snowflake_id_generator
+from .enumerations import Command
+from .decorators import collect_stats
 
 
 class ProductCrud:
@@ -37,6 +41,8 @@ class ProductCrud:
 
     # TODO: определите объекты, необходимые для хранения общих статистик,
     # см. TASK.md
+    registry = {Command.CREATE: }
+    stats = collect_stats("123", )
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         """Initialise an empty store.
@@ -49,7 +55,12 @@ class ProductCrud:
                 :func:`~src.part6.snowflake.get_snowflake_id_generator`
                 with the default settings is used.
         """
-        # TODO: реализуйте функцию
+        if id_generator is not None:
+            self.id_generator = id_generator
+        else:
+            self.id_generator = get_snowflake_id_generator()
+
+        self.storage = {}
 
     @property
     def id_to_product(self) -> dict[int, Product]:
@@ -60,8 +71,7 @@ class ProductCrud:
         operations on the store do not show up in an earlier snapshot. Reading
         it is not counted in the call statistics.
         """
-        # TODO: реализуйте функцию
-        return {}
+        return deepcopy(self.storage)
 
     @property
     def command_name_to_stat(self) -> Registry:
