@@ -12,57 +12,49 @@ from typing import Final, Protocol
 
 
 class CellRepresentable(Protocol):
-    """An object that can describe itself as one row of a table.
-
-    :class:`~src.part6.models.product.Product` and
-    :class:`~src.part6.models.stats.CallStat` satisfy this protocol.
-    """
-
-    def get_cell_representation(self, cell_id: str) -> Sequence[str]:
-        """Return the cell strings of the object's row, left to right.
-
-        Args:
-            cell_id: The label of the row.
-
-        Returns:
-            One string per table column.
-        """
-        ...
+    def get_cell_representation(self, cell_id: str) -> Sequence[str]: ...
 
 
 class TableRenderStr:
-    """Renderer of a mapping as a string table with data-sized columns."""
-
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Mapping[K, V], headers: Sequence[str]
     ) -> str:
-        """Render a mapping as a text table with data-sized columns.
+        rows: list[Sequence[str]] = []
+        for key, item in data.items():
+            row = item.get_cell_representation(str(key))
+            if len(row) != len(headers):
+                raise ValueError(
+                    f"Row length ({len(row)}) does not match headers length ({len(headers)})"
+                )
+            rows.append(row)
 
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
+        widths: list[int] = []
+        for column, header in enumerate(headers):
+            width = len(header)
+            for row in rows:
+                width = max(width, len(row[column]))
+            widths.append(width)
 
-        Args:
-            data: The mapping to render.
-            headers: The header label of each column, left to right.
+        def format_row(cells: Sequence[str]) -> str:
+            formatted_cells = [
+                f" {cell.ljust(width)} " for cell, width in zip(cells, widths)
+            ]
+            return (
+                cls.COLUMN_DELIMITER
+                + cls.COLUMN_DELIMITER.join(formatted_cells)
+                + cls.COLUMN_DELIMITER
+            )
 
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
+        header_line = format_row(headers)
+        separator_line = (
+            cls.COLUMN_DELIMITER
+            + cls.COLUMN_DELIMITER.join("-" * (width + 2) for width in widths)
+            + cls.COLUMN_DELIMITER
+        )
 
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+        lines = [header_line, separator_line]
+        lines.extend(format_row(row) for row in rows)
+        return "\n".join(lines)
