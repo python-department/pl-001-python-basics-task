@@ -20,8 +20,6 @@ PRICE_STEP: Final[Decimal] = Decimal(1).scaleb(-PRICE_PRECISION)
 
 # Normalize Functions
 
-
-# price
 def normalize_product_price(price: Decimal) -> Decimal:
     """Round a price to the precision every stored record uses.
 
@@ -39,7 +37,6 @@ def is_correct_price(price: Decimal) -> bool:
     return price.is_finite() and price > 0
 
 
-# name
 def normalize_product_name(name: str) -> str:
     """Reduce a product name to the canonical form the store keeps.
 
