@@ -41,19 +41,60 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation
-from typing import Final
+from decimal import Decimal, InvalidOperation
+from typing import Any, Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
+from .table_render import TableRenderStr
 
-
-# TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
+
+
+def build_product_fields(
+    name_words: list[str], price: str, quantity: str
+) -> dict[str, Any]:
+    """Build the product fields dictionary from the words of a console line.
+
+    The price is parsed before the quantity, so when both are wrong the
+    error belongs to the price.
+
+    Args:
+        name_words: The words of the product name, joined with single spaces.
+        price: The price word, parsed with :class:`~decimal.Decimal`.
+        quantity: The quantity word, parsed with ``int``.
+
+    Returns:
+        A dictionary with the ``name``, ``price`` and ``quantity`` keys.
+
+    Raises:
+        decimal.InvalidOperation: If ``price`` is not a decimal number.
+        ValueError: If ``quantity`` is not a base-10 integer.
+    """
+    return {
+        NAME_KEY: " ".join(name_words),
+        PRICE_KEY: Decimal(price),
+        QUANTITY_KEY: int(quantity),
+    }
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -80,8 +121,59 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+
+    words = line.split()
+
+    match words:
+        case [Command.HELP]:
+            print(HELP_TEXT)
+            return True
+
+        case [Command.EXIT]:
+            return False
+
+        case [Command.SHOW]:
+            table = TableRenderStr.render_table(
+                product_crud.id_to_product, TABLE_HEADERS_PRODUCT
+            )
+            print(table)
+            return True
+
+        case [Command.STATS]:
+            table = TableRenderStr.render_table(
+                product_crud.command_name_to_stat, TABLE_HEADERS_STATS
+            )
+            print(table)
+            return True
+
+        case [Command.CREATE, *name_words, price, quantity] if name_words:
+            fields = build_product_fields(name_words, price, quantity)
+            print(product_crud.create_product(fields))
+            return True
+
+        case [Command.READ, product_id]:
+            print(product_crud.read_product(int(product_id)))
+            return True
+
+        case [Command.UPDATE, product_id, *name_words, price, quantity] if name_words:
+            print(
+                product_crud.update_product(
+                    int(product_id),
+                    build_product_fields(name_words, price, quantity),
+                )
+            )
+            return True
+
+        case [Command.DELETE, product_id]:
+            print(product_crud.delete_product(int(product_id)))
+            return True
+
+        case _:
+            if words and words[0] in Command:
+                print(f"{line!r} names a command but its arguments are invalid")
+            else:
+                print(f"{line!r} is not a command")
+            return True
 
 
 def main() -> None:

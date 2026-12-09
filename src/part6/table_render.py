@@ -35,8 +35,10 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+
+    COLUMN_DELIMITER: Final[str] = "|"
+    SEPARATOR_FILL: Final[str] = "-"
+    CELL_PADDING: Final[int] = 1
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +66,42 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        rows = [
+            cls._get_row(str(key), item, len(headers)) for key, item in data.items()
+        ]
+        widths = [
+            max(len(cell) for cell in column)
+            for column in zip(headers, *rows, strict=True)
+        ]
+        lines = [
+            cls._format_row(headers, widths),
+            cls._format_separator(widths),
+            *(cls._format_row(row, widths) for row in rows),
+        ]
+        return "\n".join(lines)
+
+    @classmethod
+    def _get_row(
+        cls,
+        cell_id: str,
+        item: CellRepresentable,
+        columns_amount: int,
+    ) -> list[str]:
+        cells = [str(cell) for cell in item.get_cell_representation(cell_id)]
+        if len(cells) != columns_amount:
+            raise ValueError(f"expected {columns_amount} cells, got {len(cells)}")
+        return cells
+
+    @classmethod
+    def _format_row(cls, cells: Sequence[str], widths: Sequence[int]) -> str:
+        padded = (cell.ljust(width) for cell, width in zip(cells, widths, strict=True))
+        gap = " " * cls.CELL_PADDING
+        inner = f"{gap}{cls.COLUMN_DELIMITER}{gap}".join(padded)
+        return f"{cls.COLUMN_DELIMITER}{gap}{inner}{gap}{cls.COLUMN_DELIMITER}"
+
+    @classmethod
+    def _format_separator(cls, widths: Sequence[int]) -> str:
+        dashes = cls.COLUMN_DELIMITER.join(
+            cls.SEPARATOR_FILL * (width + 2 * cls.CELL_PADDING) for width in widths
+        )
+        return f"{cls.COLUMN_DELIMITER}{dashes}{cls.COLUMN_DELIMITER}"
