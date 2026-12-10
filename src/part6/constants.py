@@ -2,9 +2,6 @@
 
 from typing import Final
 
-
-# TODO: замените заглушки на корректные значения, см. TASK.md
-
 # Column headers of the product store table, left to right. The cells of a row
 # come from Product.get_cell_representation and follow the same order.
 TABLE_HEADERS_PRODUCT: Final[tuple[str, ...]] = (
