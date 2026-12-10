@@ -367,7 +367,15 @@ class TestFileStorage:
             ]
         )
 
-        assert list(storage.load()) == [(ID_1, Product("saw", Decimal(20), 7))]
+        loaded = list(storage.load())
+        assert len(loaded) == 1
+        product_id, product = loaded[0]
+        assert product_id == ID_1
+        assert (product.name, product.price, product.quantity) == (
+            "saw",
+            Decimal("20.00"),
+            7,
+        )
 
     def test_save_empty_iterable_writes_empty_object(self, tmp_path: Path) -> None:
         path = tmp_path / "products.json"
