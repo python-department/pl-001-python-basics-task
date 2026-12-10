@@ -17,7 +17,7 @@ uv run ruff check --fix src
 uv run ruff format src
 
 echo "==> Pytest"
-uv run pytest src/part6/tests
+uv run pytest src/part7/tests
 
 echo "==> MyPy"
 uv run mypy --strict src
