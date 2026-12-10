@@ -15,7 +15,9 @@ converted back to ``int`` on loading.
 
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
+from decimal import Decimal
 from pathlib import Path
+from json import dumps, loads
 
 from .models.product import Product
 
@@ -31,7 +33,7 @@ class FileStorage:
         Args:
             path: The path to the JSON file that keeps the data.
         """
-        # TODO: реализуйте функцию
+        self._path = path
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -53,8 +55,17 @@ class FileStorage:
                 a value.
             decimal.InvalidOperation: If a price string is not a number.
         """
-        # TODO: реализуйте функцию
-        yield from ()
+        try:
+            with open(self._path, encoding='utf-8') as file:
+                content = file.read()
+                if not content.strip():
+                    return
+                data = loads(content)
+                for product_id, product in data.items():
+                    yield (int(product_id), Product.from_dict(product, json=True))
+        except FileNotFoundError:
+            return
+        
 
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         """Replace the contents of the file with the given products.
@@ -71,7 +82,14 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        # TODO: реализуйте функцию
+        data: dict[str, dict[str, str | int]] = {}
+        for product_id, product in pairs:
+            data[str(product_id)] = product.to_dict(json = True)
+        path = Path(self._path)
+        content = dumps(data, indent = 4)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self._path, 'w', encoding='utf-8') as file:
+            file.write(content)
 
     @contextmanager
     def autosave(
@@ -98,5 +116,7 @@ class FileStorage:
         Raises:
             OSError: If the file cannot be written.
         """
-        # TODO: реализуйте функцию
-        yield
+        try:
+            yield
+        finally:
+            self.save(pairs)
