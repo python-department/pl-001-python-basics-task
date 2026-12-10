@@ -11,8 +11,8 @@ exception types the decorator was told to count. A call that returns counts as
 a success, whatever the returned value is, ``None`` included.
 """
 
-from functools import wraps
 from collections.abc import Callable
+from functools import wraps
 
 from .models.stats import CallStat
 

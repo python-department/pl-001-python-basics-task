@@ -161,15 +161,13 @@ class TestProductCrudIteration:
         first = Product("hammer", Decimal(10), 5)
         second = Product("saw", Decimal(20), 7)
 
-        store = crud_module.ProductCrud.from_pairs(
-            [(ID_1, first), (ID_2, second)]
-        )
+        store = crud_module.ProductCrud.from_pairs([(ID_1, first), (ID_2, second)])
 
         expected = [(ID_1, first), (ID_2, second)]
 
         assert list(store) == expected
         assert list(store) == expected
-        assert list(store)[0][1] is first
+        assert next(iter(store))[1] is first
         assert list(store)[1][1] is second
         assert len(store) == 2
 
@@ -217,26 +215,18 @@ class TestProductCrudIteration:
         second = Product("saw", Decimal(20), 7)
 
         with pytest.raises(KeyError) as error:
-            crud_module.ProductCrud.from_pairs(
-                [(ID_1, first), (ID_1, second)]
-            )
+            crud_module.ProductCrud.from_pairs([(ID_1, first), (ID_1, second)])
 
-        assert error.value.args == (
-            f"product id {ID_1} is already taken",
-        )
+        assert error.value.args == (f"product id {ID_1} is already taken",)
 
     def test_from_pairs_rejects_duplicate_normalized_names(self) -> None:
         first = Product("Cordless Drill", Decimal(10), 5)
         second = Product(" CORDLESS   DRILL ", Decimal(20), 7)
 
         with pytest.raises(KeyError) as error:
-            crud_module.ProductCrud.from_pairs(
-                [(ID_1, first), (ID_2, second)]
-            )
+            crud_module.ProductCrud.from_pairs([(ID_1, first), (ID_2, second)])
 
-        assert error.value.args == (
-            "product name 'cordless drill' is already taken",
-        )
+        assert error.value.args == ("product name 'cordless drill' is already taken",)
 
 
 class TestFileStorage:
@@ -298,8 +288,7 @@ class TestFileStorage:
 
         assert [product_id for product_id, _ in products] == [ID_1, ID_2]
         assert [
-            (product.name, product.price, product.quantity)
-            for _, product in products
+            (product.name, product.price, product.quantity) for _, product in products
         ] == [
             ("hammer", Decimal("10.00"), 5),
             ("saw", Decimal("20.50"), 7),
@@ -310,8 +299,7 @@ class TestFileStorage:
         [
             ("{invalid json", json.JSONDecodeError),
             (
-                '{"invalid-id": {"name": "hammer", '
-                '"price": "10.00", "quantity": 5}}',
+                ('{"invalid-id": {"name": "hammer", "price": "10.00", "quantity": 5}}'),
                 ValueError,
             ),
             (
@@ -323,13 +311,11 @@ class TestFileStorage:
                 ValueError,
             ),
             (
-                '{"1": {"name": "hammer", "price": "not-a-number", '
-                '"quantity": 5}}',
+                ('{"1": {"name": "hammer", "price": "not-a-number", "quantity": 5}}'),
                 InvalidOperation,
             ),
             (
-                '{"1": {"name": "hammer", "price": "10.00", '
-                '"quantity": -1}}',
+                ('{"1": {"name": "hammer", "price": "10.00", "quantity": -1}}'),
                 ValueError,
             ),
         ],
@@ -381,9 +367,7 @@ class TestFileStorage:
             ]
         )
 
-        assert list(storage.load()) == [
-            (ID_1, Product("saw", Decimal(20), 7))
-        ]
+        assert list(storage.load()) == [(ID_1, Product("saw", Decimal(20), 7))]
 
     def test_save_empty_iterable_writes_empty_object(self, tmp_path: Path) -> None:
         path = tmp_path / "products.json"
@@ -419,9 +403,7 @@ class TestFileStorage:
 
         with storage.autosave(products) as result:
             assert result is None
-            products.append(
-                (ID_2, Product("saw", Decimal(20), 7))
-            )
+            products.append((ID_2, Product("saw", Decimal(20), 7)))
 
         assert [product_id for product_id, _ in storage.load()] == [
             ID_1,
@@ -435,12 +417,12 @@ class TestFileStorage:
             (ID_1, Product("hammer", Decimal(10), 5)),
         ]
 
-        with pytest.raises(RuntimeError, match="block failed"):
-            with storage.autosave(products):
-                products.append(
-                    (ID_2, Product("saw", Decimal(20), 7))
-                )
-                raise RuntimeError("block failed")
+        with (
+            pytest.raises(RuntimeError, match="block failed"),
+            storage.autosave(products),
+        ):
+            products.append((ID_2, Product("saw", Decimal(20), 7)))
+            raise RuntimeError("block failed")
 
         assert [product_id for product_id, _ in storage.load()] == [
             ID_1,
