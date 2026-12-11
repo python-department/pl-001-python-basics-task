@@ -18,3 +18,4 @@ class Command(StrEnum):
     UPDATE = "update"
     DELETE = "delete"
     STATS = "stats"
+    COUNT = "count"
