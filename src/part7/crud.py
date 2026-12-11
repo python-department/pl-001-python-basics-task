@@ -25,10 +25,9 @@ runs the operation: ``CREATE``, ``READ``, ``UPDATE`` and ``DELETE``. They should
 be shared by every instance and live for the lifetime of the process.
 """
 
-from collections.abc import Callable, Iterable, Iterator
 import copy
-from decimal import Decimal
-from typing import Any, Self
+from collections.abc import Callable, Iterable, Iterator
+from typing import Any, ClassVar, Self
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
@@ -42,7 +41,7 @@ class ProductCrud:
     The call statistics of the operations are shared by every instance.
     """
 
-    STATS_REGISTRY: Registry = {}
+    STATS_REGISTRY: ClassVar[Registry] = {}
 
     collect_create_stats = collect_stats(
         Command.CREATE, STATS_REGISTRY, (ValueError, KeyError)
@@ -72,7 +71,6 @@ class ProductCrud:
         self.storage: dict[int, Product] = {}
         self.names: set[str] = set()
 
-
     @classmethod
     def from_pairs(cls, pairs: Iterable[tuple[int, Product]]) -> Self:
         """Build a store that holds the given products under the given ids.
@@ -94,18 +92,28 @@ class ProductCrud:
             KeyError: If two pairs have the same id, or two products have the
                 same normalised name.
         """
-        result_class = cls()
+        result = cls()
 
         for product_id, product in pairs:
-            if product_id in result_class.storage:
+            if product_id in result.storage:
                 raise KeyError(f"product id {product_id} is already taken")
-            if product.name  in result_class.names:
-                raise KeyError(f"product name '{product.name}' is already taken")
-            result_class.storage[product_id] = product
-            result_class.names.add(product.name)
-                
-        return result_class
+            result._check_name_is_free(product.name)
+            result.storage[product_id] = product
+            result.names.add(product.name)
 
+        return result
+
+    def _check_name_is_free(self, name: str) -> None:
+        """Refuse a name that another product already holds.
+
+        Args:
+            name: A normalised product name.
+
+        Raises:
+            KeyError: If ``name`` is taken in this store.
+        """
+        if name in self.names:
+            raise KeyError(f"product name '{name}' is already taken")
 
     def __iter__(self) -> Iterator[tuple[int, Product]]:
         """Iterate over the stored products and their identifiers.
@@ -143,7 +151,6 @@ class ProductCrud:
         """
         return copy.deepcopy(ProductCrud.STATS_REGISTRY)
 
-
     @collect_create_stats
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
@@ -164,15 +171,13 @@ class ProductCrud:
                 generator raises it.
         """
         product = Product.from_dict(fields)
-        if product.name in self.names:
-            raise KeyError(f"product name '{product.name}' is already taken")
+        self._check_name_is_free(product.name)
 
         product_id = self.id_generator()
         self.storage[product_id] = product
         self.names.add(product.name)
 
         return product_id
-    
 
     @collect_read_stats
     def read_product(self, product_id: int) -> Product:
@@ -193,7 +198,6 @@ class ProductCrud:
             raise KeyError(f"no product with id {product_id}")
 
         return self.storage[product_id]
-
 
     @collect_update_stats
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
@@ -227,15 +231,14 @@ class ProductCrud:
         old_product = self.storage[product_id]
         new_product = old_product.get_merged_data(fields)
 
-        if new_product.name in self.names and new_product.name != old_product.name:
-            raise KeyError(f"product name '{new_product.name}' is already taken")
+        if new_product.name != old_product.name:
+            self._check_name_is_free(new_product.name)
 
         self.names.remove(old_product.name)
         self.names.add(new_product.name)
         self.storage[product_id] = new_product
 
         return new_product
-    
 
     @collect_delete_stats
     def delete_product(self, product_id: int) -> int:

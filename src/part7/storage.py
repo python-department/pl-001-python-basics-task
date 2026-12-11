@@ -13,10 +13,10 @@ JSON object keys are always strings, so the ids are written as strings and
 converted back to ``int`` on loading.
 """
 
+import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
-import json
 
 from .models.product import Product
 
@@ -33,7 +33,6 @@ class FileStorage:
             path: The path to the JSON file that keeps the data.
         """
         self.path = path
-        self.storage: dict[int, Product]  = {}
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -55,13 +54,17 @@ class FileStorage:
                 a value.
             decimal.InvalidOperation: If a price string is not a number.
         """
-        with open(self.path, 'r') as file:
-            for line in file:
-                if line.strip():
-                    id, fields = json.loads(line)
-                    self.storage[int(id)] = Product.from_dict(fields)
-                    yield (int(id), self.storage[int(id)])
+        try:
+            with open(self.path, encoding="utf-8") as file:
+                raw_content = file.read()
+        except FileNotFoundError:
+            return
 
+        if not raw_content.strip():
+            return
+
+        for product_id, fields in json.loads(raw_content).items():
+            yield int(product_id), Product.from_dict(fields, json=True)
 
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         """Replace the contents of the file with the given products.
@@ -78,9 +81,17 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        json_to_write = json.dumps(pairs)
-        with open(self.path, 'w') as file:
-                file.write(json_to_write)
+        # Every pair is turned into its JSON form before anything is created or
+        # written, so an error raised halfway leaves the file as it was.
+        products_by_id = {
+            str(product_id): product.to_dict(json=True) for product_id, product in pairs
+        }
+        json_to_write = json.dumps(products_by_id, indent=4)
+
+        path = Path(self.path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(json_to_write)
 
     @contextmanager
     def autosave(
@@ -108,5 +119,7 @@ class FileStorage:
             OSError: If the file cannot be written.
         """
 
-        yield None
-        self.save(pairs)
+        try:
+            yield None
+        finally:
+            self.save(pairs)

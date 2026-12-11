@@ -69,11 +69,30 @@ def normalize_product_name(name: str) -> str:
 
 
 def get_separator_str(storage_lengths: tuple[int, ...]) -> str:
-    separator = "|"
-    for length in storage_lengths:
-        separator += "-" + "-" * length + "-|"
-    separator += "\n"
-    return separator
+    """Build the dashed row that separates the header from the data rows.
+
+    Args:
+        storage_lengths: The width of every column, left to right.
+
+    Returns:
+        A row of ``|``-separated runs of dashes, each run two characters
+        longer than its column so that it also covers the cell padding.
+    """
+    return "|" + "|".join("-" * (length + 2) for length in storage_lengths) + "|"
+
+
+def _pad_cell(cell: str, width: int) -> str:
+    """Return ``cell`` left-aligned in a field of ``width`` plus its padding.
+
+    Args:
+        cell: The value to place in the column.
+        width: The width of the column, never smaller than ``cell``.
+
+    Returns:
+        ``cell`` padded with spaces on the right, framed by one space on
+        each side.
+    """
+    return f" {cell}{' ' * (width - len(cell))} "
 
 
 def get_storage_str_representation(storage: list[Product]) -> str:
@@ -94,37 +113,23 @@ def get_storage_str_representation(storage: list[Product]) -> str:
         is empty only the header and separator rows are returned, sized to
         the header labels.
     """
-    storage_lengths = []
-    for i in range(len(TABLE_HEADERS)):
-        max_value_length = 0
-        for elem in storage:
-            max_value_length = max(len(str(elem[i])), max_value_length)
-        storage_lengths.append(max(len(str(TABLE_HEADERS[i])), max_value_length))
+    rows = [
+        [str(product[column]) for column in range(len(TABLE_HEADERS))]
+        for product in storage
+    ]
+    storage_lengths = [
+        max([len(header), *(len(row[column]) for row in rows)])
+        for column, header in enumerate(TABLE_HEADERS)
+    ]
 
-    table = ""
+    def render_row(cells: list[str]) -> str:
+        padded_cells = [
+            _pad_cell(cell, width)
+            for cell, width in zip(cells, storage_lengths, strict=True)
+        ]
+        return "|" + "|".join(padded_cells) + "|"
 
-    table += "|"
-    for i in range(len(TABLE_HEADERS)):
-        table += " "
-        table += str(TABLE_HEADERS[i]) + " " * (
-            storage_lengths[i] - len(str(TABLE_HEADERS[i]))
-        )
-        table += " |"
-    table += "\n"
+    lines = [render_row([*TABLE_HEADERS]), get_separator_str(tuple(storage_lengths))]
+    lines.extend(render_row(row) for row in rows)
 
-    table += get_separator_str(tuple(storage_lengths))
-
-    for product in storage:
-        row = "|"
-        for i in range(len(TABLE_HEADERS)):
-            row += (
-                " "
-                + str(product[i])
-                + " " * (storage_lengths[i] - len(str(product[i])))
-                + " |"
-            )
-        table += row + "\n"
-
-    table = table[:-1]
-
-    return table
+    return "\n".join(lines)

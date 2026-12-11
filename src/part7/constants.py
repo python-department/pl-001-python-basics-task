@@ -3,7 +3,6 @@
 from typing import Final
 
 
-
 # Column headers of the product store table, left to right. The cells of a row
 # come from Product.get_cell_representation and follow the same order.
 TABLE_HEADERS_PRODUCT: Final[tuple[str, ...]] = ("ID", "name", "price", "quantity")

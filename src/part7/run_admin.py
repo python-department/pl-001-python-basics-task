@@ -48,16 +48,16 @@ the text of the exception. In all these cases the store is left unchanged.
 """
 
 from argparse import ArgumentParser
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
-from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
-from .table_render import TableRenderStr
-from .enumerations import Command
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .storage import FileStorage
+from .table_render import TableRenderStr
 
 
 # Text shown before each line of console input is read.
@@ -114,23 +114,17 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
             return False
 
         case [Command.SHOW]:
-            print(
-                TableRenderStr.render_table(
-                    product_crud, TABLE_HEADERS_PRODUCT
-                )
-            )
+            print(TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT))
 
         case [Command.STATS]:
             print(
                 TableRenderStr.render_table(
-                    product_crud.command_name_to_stat, TABLE_HEADERS_STATS
+                    product_crud.command_name_to_stat.items(), TABLE_HEADERS_STATS
                 )
             )
 
         case [Command.COUNT]:
-            print(
-                len(product_crud)
-            )
+            print(len(product_crud))
 
         case [Command.CREATE, *name, price, quantity] if name:
             print(product_crud.create_product(_build_fields(name, price, quantity)))
@@ -161,6 +155,21 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
 
 
 def _build_fields(name_words: list[str], price: str, quantity: str) -> dict[str, Any]:
+    """Collect the words of a ``create`` or ``update`` line into product fields.
+
+    Args:
+        name_words: The words of the product name, joined back with spaces.
+        price: The price argument, still a word of the line.
+        quantity: The quantity argument, still a word of the line.
+
+    Returns:
+        A dictionary for :meth:`~src.part7.crud.ProductCrud.create_product`
+        and :meth:`~src.part7.crud.ProductCrud.update_product`.
+
+    Raises:
+        decimal.InvalidOperation: If ``price`` is not a decimal number.
+        ValueError: If ``quantity`` is not a base-10 integer.
+    """
     return {
         NAME_KEY: " ".join(name_words),
         PRICE_KEY: Decimal(price),

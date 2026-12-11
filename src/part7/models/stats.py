@@ -35,7 +35,6 @@ class CallStat:
         """
         return self._amount_fail
 
-
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
         if value < 0:
@@ -52,7 +51,6 @@ class CallStat:
                 its previous value.
         """
         return self._amount_success
-
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:

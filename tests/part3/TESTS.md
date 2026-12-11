@@ -34,29 +34,29 @@
 ### Windows
 ```cmd
 # Из корня проекта
-python -m pytest src/part3/tests/test_general.py -v
+python -m pytest tests/part3/test_general.py -v
 
 # Или конкретный тест
-python -m pytest src/part3/tests/test_general.py::test_normalize_product_name -v
+python -m pytest tests/part3/test_general.py::test_normalize_product_name -v
 ```
 
 ### macOS / Linux (Ubuntu, Fedora)
 ```bash
 # Из корня проекта
-python -m pytest src/part3/tests/test_general.py -v
+python -m pytest tests/part3/test_general.py -v
 
 # Или конкретный тест
-python -m pytest src/part3/tests/test_general.py::test_normalize_product_name -v
+python -m pytest tests/part3/test_general.py::test_normalize_product_name -v
 
 # С покрытием кода
-python -m pytest src/part3/tests/test_general.py --cov=src/part3 --cov-report=term-missing
+python -m pytest tests/part3/test_general.py --cov=src/part3 --cov-report=term-missing
 ```
 
 ### Без запуска всех
 ```bash
 # Только быстрые тесты
-python -m pytest src/part3/tests/test_general.py -v -k "not main"
+python -m pytest tests/part3/test_general.py -v -k "not main"
 
 # Прерваться на первой ошибке
-python -m pytest src/part3/tests/test_general.py -x
+python -m pytest tests/part3/test_general.py -x
 ```

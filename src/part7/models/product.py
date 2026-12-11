@@ -5,7 +5,6 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
 
 
-
 # Keys of the fields in the dictionaries a product is built from.
 NAME_KEY: Final[str] = "name"
 PRICE_KEY: Final[str] = "price"
@@ -52,7 +51,6 @@ class Product:
         """
         return f"name: {self.name}, price: {self.price:.2f}, quantity: {self.quantity}"
 
-
     @classmethod
     def from_dict(cls, fields: dict[str, Any], json: bool = False) -> Self:
         """Build a product from a dictionary of its fields.
@@ -78,10 +76,10 @@ class Product:
             ValueError: If a value is rejected by the property it is assigned
                 to.
         """
+        price: Any = fields[PRICE_KEY]
         if json:
-            fields[PRICE_KEY] = Decimal(fields[PRICE_KEY])
-        return cls(fields[NAME_KEY], fields[PRICE_KEY], fields[QUANTITY_KEY])
-
+            price = Decimal(price)
+        return cls(fields[NAME_KEY], price, fields[QUANTITY_KEY])
 
     def to_dict(self, json: bool = False) -> dict[str, Any]:
         """Collect the fields of the product into a dictionary.
@@ -96,14 +94,13 @@ class Product:
             where ``price`` is a :class:`~decimal.Decimal` amount, or a string
             when ``json`` is true.
         """
-        name = self.name
-        if json:
-            price = f"{self.price:.2f}"
-        else:
-            price = self.price
-        quantity = self.quantity
+        price: str | Decimal = f"{self.price:.2f}" if json else self.price
 
-        return {NAME_KEY: name, PRICE_KEY: price, QUANTITY_KEY: quantity}
+        return {
+            NAME_KEY: self.name,
+            PRICE_KEY: price,
+            QUANTITY_KEY: self.quantity,
+        }
 
     def get_merged_data(self, fields: dict[str, Any]) -> Self:
         """Build a new product from this one with some fields replaced.
@@ -143,7 +140,6 @@ class Product:
         """
         return [str(cell_id), str(self.name), f"{self.price:.2f}", str(self.quantity)]
 
-
     @property
     def name(self) -> str:
         """The product name in its canonical form.
@@ -181,7 +177,6 @@ class Product:
         """
         return self._price
 
-
     @price.setter
     def price(self, value: Decimal) -> None:
         decimal_price = Decimal(value)
@@ -205,7 +200,6 @@ class Product:
                 quantity is kept.
         """
         return self._quantity
-
 
     @quantity.setter
     def quantity(self, value: int) -> None:

@@ -19,13 +19,10 @@ from collections.abc import Callable
 
 from .constants import (
     EPOCH_MS_DEFAULT,
-    NODE_ID_BITS,
     NODE_ID_DEFAULT,
     NODE_ID_MAX,
     NODE_ID_SHIFT,
-    SEQUENCE_ID_BITS,
     SEQUENCE_ID_MAX,
-    TIMESTAMP_BITS,
     TIMESTAMP_MS_MAX,
     TIMESTAMP_SHIFT,
 )
@@ -56,9 +53,7 @@ def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> 
         The absolute Unix time in milliseconds at which the identifier was
         generated.
     """
-    timestamp_ms = (snowflake_id >> (NODE_ID_BITS + SEQUENCE_ID_BITS)) & (
-        2**TIMESTAMP_BITS - 1
-    )
+    timestamp_ms = (snowflake_id >> TIMESTAMP_SHIFT) & TIMESTAMP_MS_MAX
     return int(timestamp_ms + epoch_ms)
 
 
@@ -73,7 +68,7 @@ def decode_node_id(snowflake_id: int) -> int:
         The node identifier packed into ``snowflake_id``, in the range
         ``[0, NODE_ID_MAX]``.
     """
-    return int((snowflake_id >> (SEQUENCE_ID_BITS)) & (2**NODE_ID_BITS - 1))
+    return int((snowflake_id >> NODE_ID_SHIFT) & NODE_ID_MAX)
 
 
 def decode_sequence_id(snowflake_id: int) -> int:
@@ -87,8 +82,7 @@ def decode_sequence_id(snowflake_id: int) -> int:
         The per-millisecond sequence counter packed into ``snowflake_id``, in
         the range ``[0, SEQUENCE_ID_MAX]``.
     """
-    return int(snowflake_id & (2**SEQUENCE_ID_BITS - 1))
-
+    return int(snowflake_id & SEQUENCE_ID_MAX)
 
 
 def get_snowflake_id_generator(
