@@ -33,36 +33,49 @@ class CellRepresentable(Protocol):
 class TableRenderStr:
     """Renderer of key-value pairs as a string table with data-sized columns."""
 
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+
+    COLUMN_DELIMITER: Final[str] = "|"
+
+    @staticmethod
+    def _get_col_widths(
+        headers: Sequence[str],
+        rows: Sequence[Sequence[str]],
+    ) -> list[int]:
+        widths = [len(header) for header in headers]
+        for row in rows:
+            for index, cell in enumerate(row):
+                widths[index] = max(widths[index], len(cell))
+        return widths
+
+    @classmethod
+    def _form_row(cls, row: Sequence[str], widths: Sequence[int]) -> str:
+        cells: list[str] = []
+        for index, cell in enumerate(row):
+            width = widths[index]
+            cells.append(f" {cell:<{width}} ")
+
+        delimiter = cls.COLUMN_DELIMITER
+        return f"{delimiter}{delimiter.join(cells)}{delimiter}"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Iterable[tuple[K, V]], headers: Sequence[str]
     ) -> str:
-        """Render key-value pairs as a text table with data-sized columns.
-
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
-
-        Args:
-            data: The ``(key, value)`` pairs to render. They are read once.
-            headers: The header label of each column, left to right.
-
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
-
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+        rows: list[Sequence[str]] = []
+        for key, value in data:
+            row = value.get_cell_representation(str(key))
+            if len(row) != len(headers):
+                raise ValueError
+        
+            rows.append(row)
+        
+        widths = cls._get_col_widths(headers, rows)
+        delimiter = cls.COLUMN_DELIMITER
+        dash = ["-" * (width + 2) for width in widths]
+        separator = f"{delimiter}{delimiter.join(dash)}{delimiter}"
+        
+        lines = [cls._form_row(headers, widths), separator]
+        for row in rows:
+            lines.append(cls._form_row(row, widths))
+        
+        return "\n".join(lines)
