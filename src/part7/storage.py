@@ -16,6 +16,7 @@ converted back to ``int`` on loading.
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
+import json
 
 from .models.product import Product
 
@@ -31,7 +32,8 @@ class FileStorage:
         Args:
             path: The path to the JSON file that keeps the data.
         """
-        # TODO: реализуйте функцию
+        self.path = path
+        self.storage: dict[int, Product]  = {}
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -53,8 +55,13 @@ class FileStorage:
                 a value.
             decimal.InvalidOperation: If a price string is not a number.
         """
-        # TODO: реализуйте функцию
-        yield from ()
+        with open(self.path, 'r') as file:
+            for line in file:
+                if line.strip():
+                    id, fields = json.loads(line)
+                    self.storage[int(id)] = Product.from_dict(fields)
+                    yield (int(id), self.storage[int(id)])
+
 
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         """Replace the contents of the file with the given products.
@@ -71,7 +78,9 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        # TODO: реализуйте функцию
+        json_to_write = json.dumps(pairs)
+        with open(self.path, 'w') as file:
+                file.write(json_to_write)
 
     @contextmanager
     def autosave(
@@ -98,5 +107,6 @@ class FileStorage:
         Raises:
             OSError: If the file cannot be written.
         """
-        # TODO: реализуйте функцию
-        yield
+
+        yield None
+        self.save(pairs)
