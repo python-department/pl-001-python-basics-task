@@ -11,6 +11,9 @@ from collections.abc import Mapping, Sequence
 from typing import Final, Protocol
 
 
+CELL_PADDING: Final[int] = 2
+
+
 class CellRepresentable(Protocol):
     """An object that can describe itself as one row of a table.
 
@@ -35,34 +38,40 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
+
+    @staticmethod
+    def _get_column_widths(rows: list[list[str]], headers: Sequence[str]) -> list[int]:
+        return [
+            max(len(headers[i]), *(len(row[i]) for row in rows))
+            if rows
+            else len(headers[i])
+            for i in range(len(headers))
+        ]
+
+    @classmethod
+    def _format_table_row(cls, cells: Sequence[str], widths: Sequence[int]) -> str:
+        pad_cells = [cell.ljust(width) for cell, width in zip(cells, widths)]
+        return (
+            f"{cls.COLUMN_DELIMITER} "
+            + f" {cls.COLUMN_DELIMITER} ".join(pad_cells)
+            + f" {cls.COLUMN_DELIMITER}"
+        )
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Mapping[K, V], headers: Sequence[str]
     ) -> str:
-        """Render a mapping as a text table with data-sized columns.
+        data_rows = [
+            list(value.get_cell_representation(str(key))) for key, value in data.items()
+        ]
+        widths = cls._get_column_widths(data_rows, headers)
 
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
-
-        Args:
-            data: The mapping to render.
-            headers: The header label of each column, left to right.
-
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
-
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+        header_line = cls._format_table_row(list(headers), widths)
+        sep_line = (
+            cls.COLUMN_DELIMITER
+            + cls.COLUMN_DELIMITER.join("-" * (w + CELL_PADDING) for w in widths)
+            + cls.COLUMN_DELIMITER
+        )
+        data_lines = [cls._format_table_row(row, widths) for row in data_rows]
+        return "\n".join([header_line, sep_line, *data_lines])
