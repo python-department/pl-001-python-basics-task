@@ -48,49 +48,88 @@ the text of the exception. In all these cases the store is left unchanged.
 """
 
 from argparse import ArgumentParser
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .storage import FileStorage
+from .table_render import TableRenderStr
 
-
-# TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
+HELP_TEXT: Final[str] = """\
+Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+  count                                      print the number of products in the store
 
-# Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
+
+
+def create_fields(name: list[str], s_price: str, s_quantity: str) -> dict[str, Any]:
+    return {
+        NAME_KEY: " ".join(name),
+        PRICE_KEY: Decimal(s_price),
+        QUANTITY_KEY: int(s_quantity),
+    }
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
-    """Parse one console line and carry out the command it names.
+    command = line.split()
+    match command:
+        case [Command.HELP]:
+            print(HELP_TEXT)
 
-    Args:
-        product_crud: The product store shared across the session; changed
-            by the ``create``, ``update`` and ``delete`` commands.
-        line: One line of console input, already stripped of surrounding
-            whitespace.
+        case [Command.EXIT]:
+            return False
 
-    Returns:
-        ``True`` to keep the read-eval-print loop running, or ``False``
-        once the ``exit`` command has been seen. A line that is not a
-        known command, or that has the wrong number of arguments for its
-        command, prints a notice and still returns ``True``.
+        case [Command.SHOW]:
+            print(TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT))
 
-    Raises:
-        KeyError: If the store has no product with the given id, or the
-            name is already taken.
-        ValueError: If the id or quantity argument is not a base-10 integer,
-            the product model rejects a value, or no identifier can be
-            issued for a new product.
-        decimal.InvalidOperation: If the price argument is not a decimal
-            number, or is too large for the product model to round.
-    """
-    # TODO: реализуйте функцию
-    return False
+        case [Command.CREATE, first_name, *name, s_price, s_quantity]:
+            fields = create_fields([first_name, *name], s_price, s_quantity)
+            print(product_crud.create_product(fields))
+
+        case [Command.READ, s_product_id]:
+            print(product_crud.read_product(int(s_product_id)))
+
+        case [Command.UPDATE, s_product_id, first_name, *name, s_price, s_quantity]:
+            product_id = int(s_product_id)
+            fields = create_fields([first_name, *name], s_price, s_quantity)
+            print(product_crud.update_product(product_id, fields))
+
+        case [Command.DELETE, s_product_id]:
+            print(product_crud.delete_product(int(s_product_id)))
+
+        case [Command.STATS]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat.items(), TABLE_HEADERS_STATS
+                )
+            )
+
+        case [Command.COUNT]:
+            print(len(product_crud))
+
+        case [com, *_] if com in Command:
+            print(f"{line!r} names a command but its arguments are invalid")
+
+        case _:
+            print(f"{line!r} is not a command")
+    return True
 
 
 def _parse_storage_path() -> Path:
