@@ -15,10 +15,10 @@ converted back to ``int`` on loading.
 
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
-from pathlib import Path
-from .models.product import Product
 from json import dumps, loads
+from pathlib import Path
 
+from .models.product import Product
 
 
 class FileStorage:
@@ -30,16 +30,16 @@ class FileStorage:
     def load(self) -> Generator[tuple[int, Product], None, None]:
         try:
             file = self._path.read_text(encoding="utf-8")
-            
+
         except FileNotFoundError:
             return
-        
+
         if not file.strip():
             return
         data = loads(file)
         for product_id, product in data.items():
             yield (int(product_id), Product.from_dict(product, json=True))
-                        
+
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         data = {}
 

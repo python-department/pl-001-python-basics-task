@@ -40,8 +40,9 @@ class ProductCrud:
 
     The call statistics of the operations are shared by every instance.
     """
+
     _command_name_to_stat: ClassVar[Registry] = {}
-    
+
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         if id_generator is None:
             id_generator = get_snowflake_id_generator()
@@ -49,7 +50,6 @@ class ProductCrud:
         self._id_generator = id_generator
         self._id_to_product: dict[int, Product] = {}
         self._used_names: set[str] = set()
-
 
     @classmethod
     def from_pairs(cls, pairs: Iterable[tuple[int, Product]]) -> Self:
@@ -64,12 +64,12 @@ class ProductCrud:
 
             product_crud._used_names.add(product.name)
             product_crud._id_to_product[product_id] = product
-                
+
         return product_crud
-    
+
     def __iter__(self) -> Iterator[tuple[int, Product]]:
         return iter(self._id_to_product.items())
-    
+
     def __len__(self) -> int:
         return len(self._id_to_product)
 
@@ -82,7 +82,7 @@ class ProductCrud:
         product = Product.from_dict(fields)
         if product.name in self._used_names:
             raise KeyError(f"product name {product.name!r} is already taken")
-        
+
         product_id = self._id_generator()
         self._id_to_product[product_id] = product
         self._used_names.add(product.name)
@@ -120,4 +120,3 @@ class ProductCrud:
         self._used_names.remove(product.name)
 
         return product_id
-

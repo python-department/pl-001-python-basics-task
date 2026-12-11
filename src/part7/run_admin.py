@@ -60,7 +60,6 @@ from .storage import FileStorage
 from .table_render import TableRenderStr
 
 
-
 # Text shown before each line of console input is read.
 PROMPT: Final[str] = "admin> "
 # Command reference printed by the ``help`` command, one command per line.

@@ -38,7 +38,9 @@ class Product:
     @classmethod
     def from_dict(cls, fields: dict[str, Any], json: bool = False) -> Self:
         if json:
-            return cls(fields[NAME_KEY], Decimal(fields[PRICE_KEY]), fields[QUANTITY_KEY])
+            return cls(
+                fields[NAME_KEY], Decimal(fields[PRICE_KEY]), fields[QUANTITY_KEY]
+            )
 
         return cls(fields[NAME_KEY], fields[PRICE_KEY], fields[QUANTITY_KEY])
 
@@ -75,7 +77,7 @@ class Product:
         new_name = " ".join(value.split()).lower()
         if not new_name:
             raise ValueError("A product name cannot be empty or blank")
-        
+
         self._name = new_name
 
     @property
@@ -86,12 +88,12 @@ class Product:
     def price(self, value: Decimal) -> None:
         if not value.is_finite() or value <= 0:
             raise ValueError(f"A price must be a positive number, got {value}")
-        
+
         true_price = value.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
-        
+
         if true_price == 0:
             raise ValueError(f"A price must be a positive number, got {true_price}")
-        
+
         self._price = true_price
 
     @property
@@ -102,5 +104,5 @@ class Product:
     def quantity(self, value: int) -> None:
         if value < 0:
             raise ValueError(f"A quantity cannot be negative, got {value}")
-        
+
         self._quantity = value

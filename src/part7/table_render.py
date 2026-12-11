@@ -33,7 +33,6 @@ class CellRepresentable(Protocol):
 class TableRenderStr:
     """Renderer of key-value pairs as a string table with data-sized columns."""
 
-
     COLUMN_DELIMITER: Final[str] = "|"
 
     @staticmethod
@@ -66,16 +65,16 @@ class TableRenderStr:
             row = value.get_cell_representation(str(key))
             if len(row) != len(headers):
                 raise ValueError
-        
+
             rows.append(row)
-        
+
         widths = cls._get_col_widths(headers, rows)
         delimiter = cls.COLUMN_DELIMITER
         dash = ["-" * (width + 2) for width in widths]
         separator = f"{delimiter}{delimiter.join(dash)}{delimiter}"
-        
+
         lines = [cls._form_row(headers, widths), separator]
         for row in rows:
             lines.append(cls._form_row(row, widths))
-        
+
         return "\n".join(lines)
