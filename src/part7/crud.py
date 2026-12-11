@@ -27,7 +27,6 @@ be shared by every instance and live for the lifetime of the process.
 
 from collections.abc import Callable, Iterable, Iterator
 from copy import deepcopy
-from decimal import Decimal
 from typing import Any, ClassVar, Self
 
 from .decorators import Registry, collect_stats
