@@ -35,8 +35,9 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
+    SEPARATOR_FILL: Final[str] = "-"
+    PADDING: Final[str] = " "
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +65,32 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        rows = [value.get_cell_representation(str(key)) for key, value in data]
+        if any(len(row) != len(headers) for row in rows):
+            raise ValueError("the number of cells differs from the number of headers")
+
+        widths = [
+            max(len(cell) for cell in column)
+            for column in zip(headers, *rows, strict=True)
+        ]
+        separator = cls.COLUMN_DELIMITER.join(
+            cls.SEPARATOR_FILL * (width + 2 * len(cls.PADDING)) for width in widths
+        )
+        lines = [
+            cls._join_cells(headers, widths),
+            f"{cls.COLUMN_DELIMITER}{separator}{cls.COLUMN_DELIMITER}",
+            *(cls._join_cells(row, widths) for row in rows),
+        ]
+
+        return "\n".join(lines)
+
+    @classmethod
+    def _join_cells(cls, cells: Sequence[str], widths: Sequence[int]) -> str:
+        """Pad the cells to the column widths and frame them with delimiters."""
+        padded = [
+            f"{cls.PADDING}{cell.ljust(width)}{cls.PADDING}"
+            for cell, width in zip(cells, widths, strict=True)
+        ]
+        delimiter = cls.COLUMN_DELIMITER
+
+        return f"{delimiter}{delimiter.join(padded)}{delimiter}"
