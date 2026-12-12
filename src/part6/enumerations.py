@@ -2,6 +2,7 @@ from enum import StrEnum
 
 
 class Command(StrEnum):
+   
     HELP = "help"
     EXIT = "exit"
     SHOW = "show"
