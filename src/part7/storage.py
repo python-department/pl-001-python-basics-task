@@ -86,8 +86,7 @@ class FileStorage:
                 written.
         """
         id_to_fields = {
-            str(product_id): product.to_dict(json=True)
-            for product_id, product in pairs
+            str(product_id): product.to_dict(json=True) for product_id, product in pairs
         }
         content = json.dumps(id_to_fields, indent=JSON_INDENT)
 

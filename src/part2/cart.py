@@ -33,33 +33,28 @@ def add_to_cart(
     product_id: int,
     quantity: int,
 ) -> CartLine | None:
-    product = read_product(storage, product_id)
-    if not product:
-        return None
+    """Move ``quantity`` units of ``product_id`` from the store into ``cart``.
 
-    if product[QUANTITY_INDEX] < quantity:
-        print(
-            f"not enough stock for product {product_id}: "
-            f"{product[QUANTITY_INDEX]} available, {quantity} requested"
-        )
-        return None
+    The product is looked up in ``storage``. If it is missing, a message is
+    printed (by :func:`~src.part2.crud.read_product`) and nothing
+    changes. If the store holds fewer units than requested, an explanatory
+    message is printed and nothing changes. Otherwise the store record is
+    decremented by ``quantity`` and the cart line for ``product_id`` gains
+    ``quantity`` units -- a new line is created when the cart had none.
 
-    update_product(
-        storage,
-        product_id,
-        (product[NAME_INDEX], product[PRICE_INDEX], product[QUANTITY_INDEX] - quantity),
-    )
+    Args:
+        storage: The product store to draw stock from; modified in place on
+            success.
+        cart: The cart to add the units to; modified in place on success.
+        product_id: The identifier of the product to add.
+        quantity: Number of units to move into the cart.
 
-    existing_line = find_cart_line(cart, product_id)
-    if existing_line:
-        cart.remove(existing_line)
-        updated_line = (product_id, existing_line[LINE_QUANTITY_INDEX] + quantity)
-        cart.append(updated_line)
-        return updated_line
-    else:
-        new_line = (product_id, quantity)
-        cart.append(new_line)
-        return new_line
+    Returns:
+        The cart line for ``product_id`` after the addition, or ``None``
+        when the product is unknown or the store cannot cover the request.
+    """
+    # TODO: реализуйте функцию
+    return (0, 0)
 
 
 def remove_from_cart(
@@ -68,33 +63,27 @@ def remove_from_cart(
     product_id: int,
     quantity: int,
 ) -> CartLine | None:
-    cartline = find_cart_line(cart, product_id)
-    if not cartline:
-        print(f"product {product_id} is not in the cart")
-        return None
+    """Move ``quantity`` units of ``product_id`` from ``cart`` back to the store.
 
-    if cartline[LINE_QUANTITY_INDEX] < quantity:
-        print(
-            f"cart holds only {cartline[LINE_QUANTITY_INDEX]} "
-            f"unit(s) of product {product_id}, "
-            f"cannot remove {quantity}"
-        )
-        return None
+    The cart line for ``product_id`` is looked up. If there is none, a
+    message is printed and nothing changes. If the line holds fewer units
+    than requested, an explanatory message is printed and nothing changes.
+    Otherwise the cart line loses ``quantity`` units -- the line is dropped
+    when it reaches zero -- and the store record gains ``quantity`` units
+    back.
 
-    product = read_product(storage, product_id)
-    if not product:
-        return None
+    Args:
+        storage: The product store to return stock to; modified in place on
+            success.
+        cart: The cart to take the units from; modified in place on
+            success.
+        product_id: The identifier of the product to remove.
+        quantity: Number of units to move back into the store.
 
-    update_product(
-        storage,
-        product_id,
-        (product[NAME_INDEX], product[PRICE_INDEX], product[QUANTITY_INDEX] + quantity),
-    )
-
-    new_quantity = cartline[LINE_QUANTITY_INDEX] - quantity
-    cart.remove(cartline)
-    if new_quantity == 0:
-        return (product_id, 0)
-    updated_line = (product_id, new_quantity)
-    cart.append(updated_line)
-    return updated_line
+    Returns:
+        The cart line for ``product_id`` after the removal (a quantity of
+        zero means the line was dropped), or ``None`` when the cart has no
+        line for the product or holds too few units.
+    """
+    # TODO: реализуйте функцию
+    return (0, 0)
