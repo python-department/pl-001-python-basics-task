@@ -15,10 +15,17 @@ Each packed field can be read back on its own with :func:`decode_timestamp_ms`,
 """
 
 from collections.abc import Callable
+from time import time
 
 from .constants import (
     EPOCH_MS_DEFAULT,
+    MS_PER_SECOND,
     NODE_ID_DEFAULT,
+    NODE_ID_MAX,
+    NODE_ID_SHIFT,
+    SEQUENCE_ID_MAX,
+    TIMESTAMP_MS_MAX,
+    TIMESTAMP_SHIFT,
 )
 
 
@@ -32,8 +39,7 @@ def read_current_millis(epoch_ms: int) -> int:
         The count of whole milliseconds between ``epoch_ms`` and now. Negative
         if ``epoch_ms`` lies in the future.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return int(time() * MS_PER_SECOND) - epoch_ms
 
 
 def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> int:
@@ -48,8 +54,7 @@ def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> 
         The absolute Unix time in milliseconds at which the identifier was
         generated.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return epoch_ms + ((snowflake_id >> TIMESTAMP_SHIFT) & TIMESTAMP_MS_MAX)
 
 
 def decode_node_id(snowflake_id: int) -> int:
@@ -63,8 +68,7 @@ def decode_node_id(snowflake_id: int) -> int:
         The node identifier packed into ``snowflake_id``, in the range
         ``[0, NODE_ID_MAX]``.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return (snowflake_id >> NODE_ID_SHIFT) & NODE_ID_MAX
 
 
 def decode_sequence_id(snowflake_id: int) -> int:
@@ -78,8 +82,7 @@ def decode_sequence_id(snowflake_id: int) -> int:
         The per-millisecond sequence counter packed into ``snowflake_id``, in
         the range ``[0, SEQUENCE_ID_MAX]``.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return snowflake_id & SEQUENCE_ID_MAX
 
 
 def get_snowflake_id_generator(
@@ -111,5 +114,35 @@ def get_snowflake_id_generator(
         ValueError: If ``node_id`` is outside ``[0, NODE_ID_MAX]`` or
             ``epoch_ms`` lies in the future.
     """
-    # TODO: реализуйте функцию
-    return lambda: 0
+    if node_id not in range(NODE_ID_MAX + 1):
+        raise ValueError(f"node_id must be in [0, {NODE_ID_MAX}], got {node_id}")
+    if read_current_millis(epoch_ms) < 0:
+        raise ValueError(f"epoch_ms must not be in the future, got {epoch_ms}")
+
+    last_millis = -1
+    sequence_id = 0
+
+    def generate_snowflake_id() -> int:
+        nonlocal last_millis, sequence_id
+        current_millis = read_current_millis(epoch_ms)
+        if current_millis != last_millis:
+            last_millis = current_millis
+            sequence_id = 0
+        if sequence_id > SEQUENCE_ID_MAX:
+            raise ValueError(
+                f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {sequence_id}"
+            )
+        if current_millis > TIMESTAMP_MS_MAX:
+            raise ValueError(
+                f"timestamp {current_millis} ms overflows {TIMESTAMP_MS_MAX} ms"
+            )
+
+        snowflake_id = (
+            (current_millis << TIMESTAMP_SHIFT)
+            | (node_id << NODE_ID_SHIFT)
+            | sequence_id
+        )
+        sequence_id += 1
+        return snowflake_id
+
+    return generate_snowflake_id
