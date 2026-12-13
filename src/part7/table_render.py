@@ -35,8 +35,7 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +63,46 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        data_strings = [elem.get_cell_representation(str(key)) for key, elem in data]
+
+        if data_strings:
+            table_len_columns = tuple(
+                cls._find_max(data_strings, headers, i) for i in range(4)
+            )
+        else:
+            table_len_columns = tuple(len(i) for i in headers)
+
+        first_string = cls._make_string(headers, table_len_columns)
+
+        second_string = (
+            "|" + "|".join("-" * (length + 2) for length in table_len_columns) + "|"
+        )
+
+        other_strings = "\n".join(
+            [cls._make_string(string, table_len_columns) for string in data_strings]
+        )
+
+        return first_string + "\n" + second_string + "\n" + other_strings
+
+    @staticmethod
+    def _make_string(
+        string: Sequence[str],
+        table_len_columns: Sequence[int],
+    ) -> str:
+        if len(string) != len(table_len_columns):
+            raise ValueError
+        return (
+            "|"
+            + "|".join(
+                str(el).ljust(length + 1).rjust(length + 2)
+                for el, length in zip(string, table_len_columns)
+            )
+            + "|"
+        )
+
+    @staticmethod
+    def _find_max(data: list[Sequence[str]], headers: Sequence[str], index: int) -> int:
+        return max(
+            len(max(data, key=lambda string: len(string[index]))[index]),
+            len(headers[index]),
+        )
