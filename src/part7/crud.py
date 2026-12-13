@@ -8,8 +8,10 @@ from .models.product import Product
 from .snowflake.snowflake_id import get_snowflake_id_generator
 
 
-exceptions_allowed_1: tuple[type[Exception], ...] = (ValueError, KeyError)
-exceptions_allowed_2: tuple[type[Exception], ...] = (KeyError,)
+CREATE_EXCEPTIONS: tuple[type[Exception], ...] = (ValueError, KeyError)
+READ_EXCEPTIONS: tuple[type[Exception], ...] = (KeyError,)
+UPDATE_EXCEPTIONS: tuple[type[Exception], ...] = (ValueError, KeyError)
+DELETE_EXCEPTIONS: tuple[type[Exception], ...] = (KeyError,)
 
 
 def check_repeated_names(
@@ -41,21 +43,20 @@ class ProductCrud:
     def from_pairs(cls, pairs: Iterable[tuple[int, Product]]) -> Self:
         product_crud = cls()
 
-        for id, product in pairs:
-            if id in product_crud._storage:
-                raise KeyError(f"product id {id} is already taken")
+        for product_id, product in pairs:
+            if product_id in product_crud._storage:
+                raise KeyError(f"product id {product_id} is already taken")
 
             check_repeated_names(product.name, product_crud._name_to_id)
 
-            product_crud._storage[id] = product
-            product_crud._name_to_id[product.name] = id
+            product_crud._storage[product_id] = product
+            product_crud._name_to_id[product.name] = product_id
 
         return product_crud
 
     def __iter__(self) -> Iterator[tuple[int, Product]]:
-        for id in self._storage:
-            pair = (id, self._storage[id])
-            yield pair
+        for product_id in self._storage:
+            yield product_id, self._storage[product_id]
 
     def __len__(self) -> int:
         return len(self._storage)
@@ -64,7 +65,13 @@ class ProductCrud:
     def command_name_to_stat(self) -> Registry:
         return deepcopy(self._stats)
 
-    @collect_stats(Command.CREATE, _stats, exceptions_allowed_1)
+    def _get_product(self, product_id: int) -> Product:
+        if product_id not in self._storage:
+            raise KeyError(f"no product with id {product_id}")
+
+        return self._storage[product_id]
+
+    @collect_stats(Command.CREATE, _stats, CREATE_EXCEPTIONS)
     def create_product(self, fields: dict[str, Any]) -> int:
         product = Product.from_dict(fields)
 
@@ -77,23 +84,17 @@ class ProductCrud:
 
         return product_id
 
-    @collect_stats(Command.READ, _stats, exceptions_allowed_2)
+    @collect_stats(Command.READ, _stats, READ_EXCEPTIONS)
     def read_product(self, product_id: int) -> Product:
-        if product_id not in self._storage:
-            raise KeyError(f"no product with id {product_id}")
+        return self._get_product(product_id)
 
-        return self._storage[product_id]
-
-    @collect_stats(Command.UPDATE, _stats, exceptions_allowed_1)
+    @collect_stats(Command.UPDATE, _stats, UPDATE_EXCEPTIONS)
     def update_product(
         self,
         product_id: int,
         fields: dict[str, Any],
     ) -> Product:
-        if product_id not in self._storage:
-            raise KeyError(f"no product with id {product_id}")
-
-        old_product = self._storage[product_id]
+        old_product = self._get_product(product_id)
         new_product = old_product.get_merged_data(fields)
 
         check_repeated_names(
@@ -109,12 +110,11 @@ class ProductCrud:
 
         return new_product
 
-    @collect_stats(Command.DELETE, _stats, exceptions_allowed_2)
+    @collect_stats(Command.DELETE, _stats, DELETE_EXCEPTIONS)
     def delete_product(self, product_id: int) -> int:
-        if product_id not in self._storage:
-            raise KeyError(f"no product with id {product_id}")
+        product = self._get_product(product_id)
 
-        product = self._storage.pop(product_id)
+        self._storage.pop(product_id)
         del self._name_to_id[product.name]
 
         return product_id

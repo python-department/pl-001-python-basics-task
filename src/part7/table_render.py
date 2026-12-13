@@ -10,6 +10,20 @@ class TableRenderStr:
     COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
+    def _format_row(
+        cls,
+        cells: Sequence[str],
+        column_widths: Sequence[int],
+    ) -> str:
+        return (
+            f"{cls.COLUMN_DELIMITER} "
+            + f" {cls.COLUMN_DELIMITER} ".join(
+                cell.ljust(width) for cell, width in zip(cells, column_widths)
+            )
+            + f" {cls.COLUMN_DELIMITER}"
+        )
+
+    @classmethod
     def render_table[K, V: CellRepresentable](
         cls,
         data: Iterable[tuple[K, V]],
@@ -30,16 +44,7 @@ class TableRenderStr:
             for index in range(len(headers))
         ]
 
-        def format_row(cells: Sequence[str]) -> str:
-            return (
-                f"{cls.COLUMN_DELIMITER} "
-                + f" {cls.COLUMN_DELIMITER} ".join(
-                    cell.ljust(width) for cell, width in zip(cells, column_widths)
-                )
-                + f" {cls.COLUMN_DELIMITER}"
-            )
-
-        header_row = format_row(headers)
+        header_row = cls._format_row(headers, column_widths)
 
         separator_row = (
             f"{cls.COLUMN_DELIMITER}-"
@@ -47,6 +52,6 @@ class TableRenderStr:
             + f"-{cls.COLUMN_DELIMITER}"
         )
 
-        data_rows = [format_row(row) for row in rows]
+        data_rows = [cls._format_row(row, column_widths) for row in rows]
 
         return "\n".join([header_row, separator_row, *data_rows])

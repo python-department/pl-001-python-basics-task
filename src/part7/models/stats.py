@@ -1,6 +1,11 @@
 from collections.abc import Sequence
 
 
+def _check_counter_value(value: int) -> None:
+    if value < 0:
+        raise ValueError(f"A counter cannot have a negative value, got {value}")
+
+
 class CallStat:
     def __init__(
         self,
@@ -16,9 +21,7 @@ class CallStat:
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
-
+        _check_counter_value(value)
         self._amount_fail = value
 
     @property
@@ -27,9 +30,7 @@ class CallStat:
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
-
+        _check_counter_value(value)
         self._amount_success = value
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
