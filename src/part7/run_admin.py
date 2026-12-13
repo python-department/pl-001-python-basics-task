@@ -50,14 +50,15 @@ the text of the exception. In all these cases the store is left unchanged.
 from argparse import ArgumentParser
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
 from .enumerations import Command
 from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
-from .table_render import TableRenderStr
 from .storage import FileStorage
+from .table_render import TableRenderStr
+
 
 # Text shown before each line of console input is read.
 PROMPT: Final[str] = "admin> "
@@ -79,6 +80,20 @@ line; everything before them is the product name, so it may contain spaces
 (for example "Gibson SG Junior") and needs no quoting.
 
 """
+
+
+def make_product_fields(
+    name_parts: list[str], price_text: str, quantity_text: str
+) -> dict[str, Any]:
+    name = " ".join(name_parts)
+    price = Decimal(price_text)
+    quantity = int(quantity_text)
+
+    return {
+        NAME_KEY: name,
+        PRICE_KEY: price,
+        QUANTITY_KEY: quantity,
+    }
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -106,81 +121,62 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
             number, or is too large for the product model to round.
     """
     words = line.split()
-    
+
     match words:
-        case ["help"]:
+        case [Command.HELP]:
             print(HELP_TEXT)
-    
-        case ["exit"]:
+
+        case [Command.EXIT]:
             return False
-    
-        case ["show"]:
+
+        case [Command.SHOW]:
+            print(TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT))
+
+        case [Command.STATS]:
             print(
                 TableRenderStr.render_table(
-                    product_crud, TABLE_HEADERS_PRODUCT
+                    product_crud.command_name_to_stat.items(), TABLE_HEADERS_STATS
                 )
             )
-    
-        case ["stats"]:
-            print(
-                TableRenderStr.render_table(
-                    product_crud.command_name_to_stat.items(),
-                    TABLE_HEADERS_STATS
-                )
-            )
-    
-        case ["read", product_id_text]:
+
+        case [Command.READ, product_id_text]:
             product_id = int(product_id_text)
             product = product_crud.read_product(product_id)
             print(product)
-    
-        case ["delete", product_id_text]:
+
+        case [Command.DELETE, product_id_text]:
             product_id = int(product_id_text)
             product_id = product_crud.delete_product(product_id)
             print(product_id)
-    
-        case ["create", *name_parts, price_text, quantity_text] if name_parts:
-            name = " ".join(name_parts)
-            price = Decimal(price_text)
-            quantity = int(quantity_text)
-    
-            fields = {
-                NAME_KEY: name,
-                PRICE_KEY: price,
-                QUANTITY_KEY: quantity,
-            }
-    
+
+        case [Command.CREATE, *name_parts, price_text, quantity_text] if name_parts:
+            fields = make_product_fields(name_parts, price_text, quantity_text)
+
             product_id = product_crud.create_product(fields)
             print(product_id)
-    
-        case ["update", product_id_text, *name_parts, price_text, quantity_text] if (
-            name_parts
-        ):
+
+        case [
+            Command.UPDATE,
+            product_id_text,
+            *name_parts,
+            price_text,
+            quantity_text,
+        ] if name_parts:
             product_id = int(product_id_text)
-            name = " ".join(name_parts)
-            price = Decimal(price_text)
-            quantity = int(quantity_text)
-    
-            fields = {
-                NAME_KEY: name,
-                PRICE_KEY: price,
-                QUANTITY_KEY: quantity,
-            }
-    
+            fields = make_product_fields(name_parts, price_text, quantity_text)
+
             product = product_crud.update_product(product_id, fields)
             print(product)
 
-        case ["count"]:
+        case [Command.COUNT]:
             print(len(product_crud))
-    
+
+        case [command, *_] if command in {item.value for item in Command}:
+            print(f"{line!r} names a command but its arguments are invalid")
+
         case _:
-            known_commands = {command.value for command in Command}
-    
-            if words and words[0] in known_commands:
-                print(f"{line!r} names a command but its arguments are invalid")
-            else:
-                print(f"{line!r} is not a command")
-    
+            print(f"{line!r} is not a command")
+
     return True
 
 

@@ -12,10 +12,12 @@ fractional digits and the ``quantity`` integer::
 JSON object keys are always strings, so the ids are written as strings and
 converted back to ``int`` on loading.
 """
+
 import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from .models.product import Product
 
@@ -54,7 +56,7 @@ class FileStorage:
             decimal.InvalidOperation: If a price string is not a number.
         """
         try:
-            content = self.path.read_text(encoding = "utf-8")
+            content = self.path.read_text(encoding="utf-8")
 
         except FileNotFoundError:
             return
@@ -82,7 +84,7 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        data: dict[str, dict] = {}
+        data: dict[str, dict[str, Any]] = {}
 
         for product_id, product in pairs:
             data[str(product_id)] = product.to_dict(json=True)
@@ -119,6 +121,6 @@ class FileStorage:
         """
         try:
             yield
-            
+
         finally:
             self.save(pairs)

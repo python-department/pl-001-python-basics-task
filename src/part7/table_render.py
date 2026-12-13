@@ -35,7 +35,17 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    
+
+    @classmethod
+    def _render_row(cls, values: Sequence[str], column_width: Sequence[int]) -> str:
+        return (
+            f"{cls.COLUMN_DELIMITER} "
+            + f" {cls.COLUMN_DELIMITER} ".join(
+                f"{value:<{width}}" for value, width in zip(values, column_width)
+            )
+            + f" {cls.COLUMN_DELIMITER}"
+        )
+
     COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
@@ -74,33 +84,18 @@ class TableRenderStr:
 
             rows.append(row)
 
-        columns = tuple(zip(headers, *rows))
+        columns = tuple(zip(headers, *rows, strict=True))
 
         column_width = [max(map(len, column)) for column in columns]
 
-        header = (
-            f"{cls.COLUMN_DELIMITER} "
-            + f" {cls.COLUMN_DELIMITER} ".join(
-                f"{value:<{width}}" for value, width in zip(headers, column_width)
-            )
-            + f" {cls.COLUMN_DELIMITER}"
-        )
-        
+        header = cls._render_row(headers, column_width)
+
         separator = (
             cls.COLUMN_DELIMITER
             + cls.COLUMN_DELIMITER.join("-" * (width + 2) for width in column_width)
             + cls.COLUMN_DELIMITER
         )
-        
-        formatted_rows = [
-            (
-                f"{cls.COLUMN_DELIMITER} "
-                + f" {cls.COLUMN_DELIMITER} ".join(
-                    f"{value:<{width}}" for value, width in zip(row, column_width)
-                )
-                + f" {cls.COLUMN_DELIMITER}"
-            )
-             for row in rows
-        ]
-        
+
+        formatted_rows = [cls._render_row(row, column_width) for row in rows]
+
         return "\n".join([header, separator, *formatted_rows])

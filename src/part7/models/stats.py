@@ -23,6 +23,11 @@ class CallStat:
         self.amount_fail = amount_fail
         self.amount_success = amount_success
 
+    @staticmethod
+    def _validate_counter(value: int) -> None:
+        if value < 0:
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
+
     @property
     def amount_fail(self) -> int:
         """The number of failed calls.
@@ -36,9 +41,7 @@ class CallStat:
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
-        
+        self._validate_counter(value)
         self._amount_fail = value
 
     @property
@@ -53,9 +56,7 @@ class CallStat:
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
-        
+        self._validate_counter(value)
         self._amount_success = value
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
@@ -72,12 +73,12 @@ class CallStat:
             function that was never called has the rate ``0.00%``.
         """
         total_calls = self.amount_success + self.amount_fail
-        
+
         if total_calls == 0:
             success_rate = 0.0
         else:
             success_rate = self.amount_success / total_calls * 100
-        
+
         return [
             cell_id,
             str(self.amount_success),

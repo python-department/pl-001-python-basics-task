@@ -59,9 +59,13 @@ class ProductCrud:
 
         else:
             self._id_generator = id_generator
-        
+
         self._id_to_product: dict[int, Product] = {}
         self._name_to_id: dict[str, int] = {}
+
+    def _validate_product_id(self, product_id: int) -> None:
+        if product_id not in self._id_to_product:
+            raise KeyError(f"no product with id {product_id}")
 
     @classmethod
     def from_pairs(cls, pairs: Iterable[tuple[int, Product]]) -> Self:
@@ -133,7 +137,7 @@ class ProductCrud:
         statistics, and later calls do not show up in an earlier snapshot.
         """
         return deepcopy(self._command_name_to_stat)
-    
+
     @collect_stats(Command.CREATE, _command_name_to_stat, (ValueError, KeyError))
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
@@ -180,8 +184,7 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        if product_id not in self._id_to_product:
-            raise KeyError(f"no product with id {product_id}")
+        self._validate_product_id(product_id)
 
         return self._id_to_product[product_id]
 
@@ -211,22 +214,21 @@ class ProductCrud:
         When either is raised, the product is left unchanged, including the
         fields whose new values are valid.
         """
-        if product_id not in self._id_to_product:
-                raise KeyError(f"no product with id {product_id}")
-        
+        self._validate_product_id(product_id)
+
         old_product = self._id_to_product[product_id]
         new_product = old_product.get_merged_data(fields)
-        
+
         existing_id = self._name_to_id.get(new_product.name)
-        
+
         if existing_id is not None and existing_id != product_id:
             raise KeyError(f"product name '{new_product.name}' is already taken")
-        
+
         del self._name_to_id[old_product.name]
-        
+
         self._id_to_product[product_id] = new_product
         self._name_to_id[new_product.name] = product_id
-        
+
         return new_product
 
     @collect_stats(Command.DELETE, _command_name_to_stat, (KeyError,))
@@ -242,10 +244,9 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        if product_id not in self._id_to_product:
-            raise KeyError(f"no product with id {product_id}")
-        
+        self._validate_product_id(product_id)
+
         product = self._id_to_product.pop(product_id)
         del self._name_to_id[product.name]
-        
+
         return product_id

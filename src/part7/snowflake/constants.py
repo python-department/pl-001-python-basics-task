@@ -18,8 +18,6 @@ from typing import Final
 # TODO: замените заглушки (0) на корректные значения (используйте своё решение
 # части 6).
 
-from typing import Final
-
 
 # Twitter's original Snowflake epoch: 2010-11-04 01:42:54.657 UTC.
 EPOCH_MS_DEFAULT: Final[int] = 1288834974657

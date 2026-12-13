@@ -5,8 +5,6 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
 
 
-
-
 # Keys of the fields in the dictionaries a product is built from.
 NAME_KEY: Final[str] = "name"
 PRICE_KEY: Final[str] = "price"
@@ -79,14 +77,14 @@ class Product:
                 to.
         """
         required_keys = (NAME_KEY, PRICE_KEY, QUANTITY_KEY)
-        
+
         for key in required_keys:
             if key not in fields:
                 raise KeyError(key)
-            
+
         price = Decimal(fields[PRICE_KEY]) if json else fields[PRICE_KEY]
-        
-        return cls(fields[NAME_KEY], fields[PRICE_KEY], fields[QUANTITY_KEY])
+
+        return cls(fields[NAME_KEY], price, fields[QUANTITY_KEY])
 
     def to_dict(self, json: bool = False) -> dict[str, Any]:
         """Collect the fields of the product into a dictionary.
@@ -102,10 +100,11 @@ class Product:
             when ``json`` is true.
         """
         data = {
-            NAME_KEY: self.name, 
+            NAME_KEY: self.name,
             PRICE_KEY: (f"{self.price:.{PRICE_PRECISION}f}" if json else self.price),
-            QUANTITY_KEY: self.quantity}
-        
+            QUANTITY_KEY: self.quantity,
+        }
+
         return data
 
     def get_merged_data(self, fields: dict[str, Any]) -> Self:
@@ -168,10 +167,10 @@ class Product:
     @name.setter
     def name(self, value: str) -> None:
         name = " ".join(value.split()).lower()
-        
+
         if not name:
             raise ValueError("A product name cannot be empty or blank")
-        
+
         self._name = name
 
     @property
@@ -192,12 +191,15 @@ class Product:
     def price(self, value: Decimal) -> None:
         if not value.is_finite() or value <= 0:
             raise ValueError(f"A price must be a positive number, got {value}")
-        
-        rounded_price = value.quantize(PRICE_STEP, rounding = ROUND_HALF_UP,)
-        
+
+        rounded_price = value.quantize(
+            PRICE_STEP,
+            rounding=ROUND_HALF_UP,
+        )
+
         if rounded_price <= 0:
             raise ValueError(f"A price must be a positive number, got {rounded_price}")
-        
+
         self._price = rounded_price
 
     @property
@@ -214,5 +216,5 @@ class Product:
     def quantity(self, value: int) -> None:
         if value < 0:
             raise ValueError(f"A quantity cannot be negative, got {value}")
-        
+
         self._quantity = value
