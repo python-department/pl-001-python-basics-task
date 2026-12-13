@@ -86,7 +86,7 @@ class FileStorage:
             str(product_id): product.to_dict(True) for product_id, product in pairs
         }
 
-        data = json.dumps(data_for_save, file, indent=4)
+        data = json.dumps(data_for_save, indent=4)
 
         self._path.parent.mkdir(parents=True, exist_ok=True)
 
