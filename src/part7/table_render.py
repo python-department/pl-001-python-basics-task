@@ -52,7 +52,7 @@ class TableRenderStr:
         cls,
         data: Iterable[tuple[K, V]],
         columns_values: list[list[str]],
-    ) -> int:                    
+    ) -> int:
         """Fill columns_values by values in storage
 
         Args:
@@ -89,7 +89,6 @@ class TableRenderStr:
             list[int]: list of widths of columns
         """
         return [max(len(value) for value in column) for column in columns_values]
-
 
     @classmethod
     def get_row_str_representation(
@@ -133,7 +132,6 @@ class TableRenderStr:
             + cls.COLUMN_DELIMITER.join("-" * (width + 2) for width in width_columns)
             + cls.COLUMN_DELIMITER
         )
-
 
     @classmethod
     def render_table[K, V: CellRepresentable](

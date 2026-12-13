@@ -6,17 +6,15 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
 
 
-# TODO: замените заглушки на корректные значения, см. TASK.md
-
 # Keys of the fields in the dictionaries a product is built from.
-NAME_KEY: Final[str] = ""
-PRICE_KEY: Final[str] = ""
-QUANTITY_KEY: Final[str] = ""
+NAME_KEY: Final[str] = "name"
+PRICE_KEY: Final[str] = "price"
+QUANTITY_KEY: Final[str] = "quantity"
 
 # Number of fractional digits every stored price is rounded to.
-PRICE_PRECISION: Final[int] = 0
+PRICE_PRECISION: Final[int] = 2
 # Quantisation step derived from PRICE_PRECISION.
-PRICE_STEP: Final[Decimal] = Decimal(0)
+PRICE_STEP: Final[Decimal] = Decimal(1).scaleb(-PRICE_PRECISION)
 
 
 class Product:
@@ -53,7 +51,6 @@ class Product:
             has :data:`PRICE_PRECISION` fractional digits.
         """
         return f"{NAME_KEY}: {self.name}, {PRICE_KEY}: {self.price}, {QUANTITY_KEY}: {self.quantity}"
-
 
     @classmethod
     def from_dict(cls, fields: dict[str, Any], json: bool = False) -> Self:
@@ -103,7 +100,7 @@ class Product:
         """
         return {
             NAME_KEY: self.name,
-            PRICE_KEY: str(self.price) if json else self.price,
+            PRICE_KEY: f"{self.price:.2f}" if json else self.price,
             QUANTITY_KEY: self.quantity,
         }
 
@@ -145,7 +142,6 @@ class Product:
         """
         return (str(cell_id), self.name, str(self.price), str(self.quantity))
 
-
     @property
     def name(self) -> str:
         """The product name in its canonical form.
@@ -166,7 +162,7 @@ class Product:
         if not new_name:
             raise ValueError("A product name cannot be empty or blank")
         self._name = new_name
-        
+
     @property
     def price(self) -> Decimal:
         """The price of one item.
@@ -201,7 +197,7 @@ class Product:
             ValueError: On assignment of a negative number; the previous
                 quantity is kept.
         """
-        return self.quantity
+        return self._quantity
 
     @quantity.setter
     def quantity(self, value: int) -> None:

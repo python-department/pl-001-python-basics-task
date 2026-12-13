@@ -13,9 +13,9 @@ JSON object keys are always strings, so the ids are written as strings and
 converted back to ``int`` on loading.
 """
 
+import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
-import json
 from pathlib import Path
 
 from .models.product import Product
@@ -32,7 +32,7 @@ class FileStorage:
         Args:
             path: The path to the JSON file that keeps the data.
         """
-        self._path = path
+        self._path = Path(path)
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -61,9 +61,9 @@ class FileStorage:
             return
 
         if not file_content.strip():
-            return 
+            return
 
-        data = json.load(file_content)
+        data = json.loads(file_content)
         for product_id, fields in data.items():
             yield int(product_id), Product.from_dict(fields, json=True)
 
@@ -82,12 +82,16 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        data_for_save = {str(product_id): product.to_dict(True) for product_id, product in pairs}
+        data_for_save = {
+            str(product_id): product.to_dict(True) for product_id, product in pairs
+        }
+
+        data = json.dumps(data_for_save, file, indent=4)
 
         self._path.parent.mkdir(parents=True, exist_ok=True)
 
         with self._path.open("w") as file:
-            json.dump(data_for_save, file, indent=4)
+            file.write(data)
 
     @contextmanager
     def autosave(

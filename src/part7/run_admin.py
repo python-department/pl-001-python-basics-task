@@ -166,6 +166,7 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
                 print(f"{line!r} is not a command")
             return True
 
+
 def _parse_storage_path() -> Path:
     """Read the path to the storage file from the command line.
 

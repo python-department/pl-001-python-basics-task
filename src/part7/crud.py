@@ -26,7 +26,6 @@ be shared by every instance and live for the lifetime of the process.
 """
 
 from collections.abc import Callable, Iterable, Iterator
-from decimal import Decimal
 from copy import deepcopy
 from typing import Any, Self
 
@@ -34,7 +33,6 @@ from .decorators import Registry, collect_stats
 from .enumerations import Command
 from .models.product import Product
 from .snowflake.snowflake_id import get_snowflake_id_generator
-
 
 
 _STATS: Registry = {}
@@ -98,7 +96,6 @@ class ProductCrud:
             product_crud._names.add(product.name)
 
         return product_crud
-
 
     def __iter__(self) -> Iterator[tuple[int, Product]]:
         """Iterate over the stored products and their identifiers.
