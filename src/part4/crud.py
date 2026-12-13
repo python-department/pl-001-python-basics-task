@@ -143,9 +143,8 @@ def update_product(
         and an explanatory message is printed. Renaming a product to its
         own current name is allowed.
     """
-    product = storage.get(product_id)
+    product = read_product(storage, product_id)
     if product is None:
-        print(f"no product with id {product_id}")
         return None
 
     old_name = product[NAME_KEY]
