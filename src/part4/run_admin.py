@@ -29,7 +29,7 @@ is left untouched and the loop keeps running; only ``exit`` stops it.
 """
 
 from decimal import Decimal, InvalidOperation
-from typing import Final
+from typing import Any, Final
 
 from .crud import (
     create_product,
@@ -78,6 +78,15 @@ def print_result(result: object) -> None:
         print(result)
 
 
+def _build_product_fields(name: list[str], price: str, quantity: str) -> dict[str, Any]:
+    """Convert parsed create/update arguments to CRUD field values."""
+    return {
+        NAME_KEY: " ".join(name),
+        PRICE_KEY: Decimal(price),
+        QUANTITY_KEY: int(quantity),
+    }
+
+
 def run_command(
     storage: dict[str, Product], product_names: set[str], line: str
 ) -> bool:
@@ -111,20 +120,12 @@ def run_command(
         case ["show"]:
             print(get_storage_str_representation(storage))
         case ["create", *name, price, quantity] if name:
-            fields = {
-                NAME_KEY: " ".join(name),
-                PRICE_KEY: Decimal(price),
-                QUANTITY_KEY: int(quantity),
-            }
+            fields = _build_product_fields(name, price, quantity)
             print_result(create_product(storage, product_names, fields))
         case ["read", product_id]:
             print_result(read_product(storage, product_id))
         case ["update", product_id, *name, price, quantity] if name:
-            fields = {
-                NAME_KEY: " ".join(name),
-                PRICE_KEY: Decimal(price),
-                QUANTITY_KEY: int(quantity),
-            }
+            fields = _build_product_fields(name, price, quantity)
             print_result(update_product(storage, product_names, product_id, fields))
         case ["delete", product_id]:
             print_result(delete_product(storage, product_names, product_id))

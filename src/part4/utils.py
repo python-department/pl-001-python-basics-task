@@ -105,15 +105,12 @@ def get_storage_str_representation(storage: dict[str, Product]) -> str:
     )
 
     def format_row(row: tuple[str, ...]) -> str:
-        return (
-            "|"
-            + "|".join(
-                f" {value:<{width}} " for value, width in zip(row, widths, strict=True)
-            )
-            + "|"
+        cells = (
+            f" {value:<{width}} " for value, width in zip(row, widths, strict=True)
         )
+        return f"|{'|'.join(cells)}|"
 
-    separator = "|" + "|".join("-" * (width + 2) for width in widths) + "|"
+    separator = f"|{'|'.join('-' * (width + 2) for width in widths)}|"
     return "\n".join(
         (format_row(TABLE_HEADERS), separator, *(format_row(row) for row in rows[1:]))
     )
