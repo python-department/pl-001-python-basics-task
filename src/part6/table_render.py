@@ -35,8 +35,7 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +63,58 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        if data:
+            table_len_columns = tuple(cls._fund_max(data, headers, i) for i in range(4))
+        else:
+            table_len_columns = (
+                len(headers[0]),
+                len(headers[1]),
+                len(headers[2]),
+                len(headers[3]),
+            )
+
+        first_string = cls._make_string(headers, table_len_columns)
+
+        second_string = (
+            "|" + "|".join("-" * (length + 2) for length in table_len_columns) + "|"
+        )
+
+        other_strings = "\n".join(
+            [
+                cls._make_string(
+                    data[id].get_cell_representation(str(id)), table_len_columns
+                )
+                for id in data
+            ]
+        )
+
+        return first_string + "\n" + second_string + "\n" + other_strings
+
+    @staticmethod
+    def _make_string(
+        string: Sequence[str],
+        table_len_columns: Sequence[int],
+    ) -> str:
+        if len(string) != len(table_len_columns):
+            raise ValueError
+        return (
+            "|"
+            + "|".join(
+                str(el).ljust(length + 1).rjust(length + 2)
+                for el, length in zip(string, table_len_columns)
+            )
+            + "|"
+        )
+
+    @staticmethod
+    def _fund_max[K, V: CellRepresentable](
+        data: Mapping[K, V], headers: Sequence[str], index: int
+    ) -> int:
+        max_index = max(
+            data,
+            key=lambda id: len(data[id].get_cell_representation(str(id))[index]),
+        )
+        return max(
+            len(data[max_index].get_cell_representation(str(max_index))[index]),
+            len(headers[index]),
+        )
