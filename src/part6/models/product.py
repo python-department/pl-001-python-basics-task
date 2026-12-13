@@ -159,7 +159,7 @@ class Product:
 
     @price.setter
     def price(self, value: Decimal) -> None:
-        if not value.is_finite():
+        if not value.is_finite() or value <= 0:
             raise ValueError(f"A price must be a positive number, got {value}")
         normalized = value.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
         if normalized <= 0:

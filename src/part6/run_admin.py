@@ -42,7 +42,7 @@ the text of the exception. In all these cases the store is left unchanged.
 """
 
 from decimal import Decimal, InvalidOperation
-from typing import Final
+from typing import Any, Final
 
 from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
@@ -68,6 +68,15 @@ HELP_TEXT: Final[str] = """Available commands:
 For create and update the price and quantity are the last two words of the
 line; everything before them is the product name, so it may contain spaces
 (for example "Gibson SG Junior") and needs no quoting."""
+
+
+def _build_product_fields(name: list[str], price: str, quantity: str) -> dict[str, Any]:
+    """Convert parsed create/update arguments to CRUD field values."""
+    return {
+        NAME_KEY: " ".join(name),
+        PRICE_KEY: Decimal(price),
+        QUANTITY_KEY: int(quantity),
+    }
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -113,20 +122,12 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
                 )
             )
         case [Command.CREATE, *name, price, quantity] if name:
-            fields = {
-                NAME_KEY: " ".join(name),
-                PRICE_KEY: Decimal(price),
-                QUANTITY_KEY: int(quantity),
-            }
+            fields = _build_product_fields(name, price, quantity)
             print(product_crud.create_product(fields))
         case [Command.READ, product_id]:
             print(str(product_crud.read_product(int(product_id))))
         case [Command.UPDATE, product_id, *name, price, quantity] if name:
-            fields = {
-                NAME_KEY: " ".join(name),
-                PRICE_KEY: Decimal(price),
-                QUANTITY_KEY: int(quantity),
-            }
+            fields = _build_product_fields(name, price, quantity)
             print(str(product_crud.update_product(int(product_id), fields)))
         case [Command.DELETE, product_id]:
             print(product_crud.delete_product(int(product_id)))

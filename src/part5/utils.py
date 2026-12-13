@@ -109,15 +109,12 @@ def _render_table(headers: tuple[str, ...], rows: tuple[tuple[str, ...], ...]) -
     )
 
     def format_row(row: tuple[str, ...]) -> str:
-        return (
-            "|"
-            + "|".join(
-                f" {value:<{width}} " for value, width in zip(row, widths, strict=True)
-            )
-            + "|"
+        cells = (
+            f" {value:<{width}} " for value, width in zip(row, widths, strict=True)
         )
+        return f"|{'|'.join(cells)}|"
 
-    separator = "|" + "|".join("-" * (width + 2) for width in widths) + "|"
+    separator = f"|{'|'.join('-' * (width + 2) for width in widths)}|"
     return "\n".join(
         (format_row(headers), separator, *(format_row(row) for row in rows))
     )

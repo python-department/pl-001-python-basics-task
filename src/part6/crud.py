@@ -28,7 +28,6 @@ from typing import Any, ClassVar
 from .decorators import Registry, collect_stats
 from .enumerations import Command
 from .models.product import Product
-from .models.stats import CallStat
 from .snowflake import get_snowflake_id_generator
 
 
