@@ -1,6 +1,13 @@
 """Model of the call statistics gathered for a single function."""
 
 from collections.abc import Sequence
+from decimal import ROUND_HALF_UP, Decimal
+
+
+def _validate_counter(value: int) -> None:
+    """Reject negative values assigned to either call counter."""
+    if value < 0:
+        raise ValueError(f"A counter cannot have a negative value, got {value}")
 
 
 class CallStat:
@@ -20,7 +27,10 @@ class CallStat:
         Raises:
             ValueError: If either value is negative.
         """
-        # TODO: реализуйте функцию
+        self._amount_fail = 0
+        self._amount_success = 0
+        self.amount_fail = amount_fail
+        self.amount_success = amount_success
 
     @property
     def amount_fail(self) -> int:
@@ -30,13 +40,12 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_fail
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        _validate_counter(value)
+        self._amount_fail = value
 
     @property
     def amount_success(self) -> int:
@@ -46,13 +55,12 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_success
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        _validate_counter(value)
+        self._amount_success = value
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one statistics row, left to right.
@@ -67,5 +75,10 @@ class CallStat:
             fractional digits and a ``%`` sign, for example ``66.67%``. A
             function that was never called has the rate ``0.00%``.
         """
-        # TODO: реализуйте функцию
-        return []
+        total = self._amount_success + self._amount_fail
+        if not total:
+            rate = "0.00%"
+        else:
+            rate_value = Decimal(self._amount_success * 100) / Decimal(total)
+            rate = f"{rate_value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}%"
+        return [cell_id, str(self._amount_success), str(self._amount_fail), rate]
