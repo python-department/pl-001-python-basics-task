@@ -4,6 +4,12 @@ from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 
 
+def _validate_counter(value: int) -> None:
+    """Reject negative values assigned to either call counter."""
+    if value < 0:
+        raise ValueError(f"A counter cannot have a negative value, got {value}")
+
+
 class CallStat:
     """Counters of the successful and failed calls of a function.
 
@@ -38,8 +44,7 @@ class CallStat:
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        _validate_counter(value)
         self._amount_fail = value
 
     @property
@@ -54,8 +59,7 @@ class CallStat:
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        _validate_counter(value)
         self._amount_success = value
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
