@@ -12,6 +12,7 @@ a success, whatever the returned value is, ``None`` included.
 """
 
 from collections.abc import Callable
+from functools import wraps
 
 from .models.stats import CallStat
 
@@ -29,7 +30,7 @@ def collect_stats[**P, R](
     """Build a decorator that counts successful and failed calls of a function.
 
     Decorating registers a fresh
-    :class:`~src.part7.models.stats.CallStat` with both counters at zero in
+    :class:`~src.part6.models.stats.CallStat` with both counters at zero in
     ``registry`` under ``key``. Every call of the decorated function then
     updates that record in place: a call that returns adds one to the success
     counter, whatever the result is, and a call that raises one of
@@ -57,5 +58,25 @@ def collect_stats[**P, R](
         record is left untouched.
     """
 
-    # TODO: реализуйте декоратор
-    return lambda function: function
+    def decorator(function: Callable[P, R]) -> Callable[P, R]:
+        if key in registry:
+            raise KeyError(f"stats key {key!r} is already registered")
+
+        registry[key] = CallStat()
+
+        @wraps(function)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            try:
+                result = function(*args, **kwargs)
+
+            except exceptions_allowed:
+                registry[key].amount_fail += 1
+                raise
+
+            registry[key].amount_success += 1
+
+            return result
+
+        return wrapper
+
+    return decorator
