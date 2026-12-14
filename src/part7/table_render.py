@@ -10,6 +10,8 @@ for example :data:`~src.part7.constants.TABLE_HEADERS_PRODUCT` or
 from collections.abc import Iterable, Sequence
 from typing import Final, Protocol
 
+from .constants import CELL_PADDING
+
 
 class CellRepresentable(Protocol):
     """An object that can describe itself as one row of a table.
@@ -18,51 +20,67 @@ class CellRepresentable(Protocol):
     :class:`~src.part7.models.stats.CallStat` satisfy this protocol.
     """
 
-    def get_cell_representation(self, cell_id: str) -> Sequence[str]:
-        """Return the cell strings of the object's row, left to right.
-
-        Args:
-            cell_id: The label of the row.
-
-        Returns:
-            One string per table column.
-        """
-        ...
+    def get_cell_representation(self, cell_id: str) -> Sequence[str]: ...
 
 
 class TableRenderStr:
     """Renderer of key-value pairs as a string table with data-sized columns."""
 
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Iterable[tuple[K, V]], headers: Sequence[str]
     ) -> str:
-        """Render key-value pairs as a text table with data-sized columns.
+        rows = cls._build_rows(data, headers)
+        widths = cls._column_widths(headers, rows)
 
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
+        lines = [
+            cls._format_row(headers, widths),
+            cls._build_separator(widths),
+            *(cls._format_row(row, widths) for row in rows),
+        ]
+        return "\n".join(lines)
 
-        Args:
-            data: The ``(key, value)`` pairs to render. They are read once.
-            headers: The header label of each column, left to right.
+    @classmethod
+    def _build_rows[K, V: CellRepresentable](
+        cls,
+        data: Iterable[tuple[K, V]],
+        headers: Sequence[str],
+    ) -> list[Sequence[str]]:
+        rows: list[Sequence[str]] = []
+        for key, item in data:
+            row = item.get_cell_representation(str(key))
+            if len(row) != len(headers):
+                raise ValueError
+            rows.append(row)
+        return rows
 
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
+    @staticmethod
+    def _column_widths(
+        headers: Sequence[str],
+        rows: Sequence[Sequence[str]],
+    ) -> list[int]:
+        widths: list[int] = []
+        for column, header in enumerate(headers):
+            width = len(header)
+            for row in rows:
+                width = max(width, len(row[column]))
+            widths.append(width)
+        return widths
 
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+    @classmethod
+    def _format_row(
+        cls,
+        cells: Sequence[str],
+        widths: Sequence[int],
+    ) -> str:
+        formatted_cells = [
+            f" {cell.ljust(width)} " for cell, width in zip(cells, widths)
+        ]
+        return f"{cls.COLUMN_DELIMITER}{cls.COLUMN_DELIMITER.join(formatted_cells)}{cls.COLUMN_DELIMITER}"
+
+    @classmethod
+    def _build_separator(cls, widths: Sequence[int]) -> str:
+        segments = ["-" * (width + CELL_PADDING) for width in widths]
+        return f"{cls.COLUMN_DELIMITER}{cls.COLUMN_DELIMITER.join(segments)}{cls.COLUMN_DELIMITER}"
