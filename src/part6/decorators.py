@@ -12,6 +12,7 @@ a success, whatever the returned value is, ``None`` included.
 """
 
 from collections.abc import Callable
+from functools import wraps
 
 from .models.stats import CallStat
 
@@ -26,36 +27,23 @@ def collect_stats[**P, R](
     registry: Registry,
     exceptions_allowed: tuple[type[Exception], ...],
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Build a decorator that counts successful and failed calls of a function.
+    def decorator(function: Callable[P, R]) -> Callable[P, R]:
+        if key in registry:
+            raise KeyError(f"stats key {key!r} is already registered")
 
-    Decorating registers a fresh
-    :class:`~src.part6.models.stats.CallStat` with both counters at zero in
-    ``registry`` under ``key``. Every call of the decorated function then
-    updates that record in place: a call that returns adds one to the success
-    counter, whatever the result is, and a call that raises one of
-    ``exceptions_allowed`` adds one to the failure counter.
+        registry[key] = CallStat()
 
-    The decorator never changes the outcome of a call: a result is passed
-    through unchanged, and every exception reaches the caller. An exception
-    that is an instance of one of ``exceptions_allowed``, subclasses
-    included, is counted and then re-raised. Any other exception is not
-    caught, and such a call is not counted at all.
+        @wraps(function)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            try:
+                func_res = function(*args, **kwargs)
+            except exceptions_allowed:
+                registry[key].amount_fail += 1
+                raise
+            else:
+                registry[key].amount_success += 1
+                return func_res
 
-    Args:
-        key: The registry key to keep this function's counters under, for
-            example the name of the console command it implements.
-        registry: The dictionary that receives the counters; modified in
-            place when the function is decorated and on every later call.
-        exceptions_allowed: The exception types to count as failed calls,
-            together with their subclasses. With an empty tuple no call is
-            counted as failed.
+        return wrapper
 
-    Returns:
-        A decorator that keeps the signature, name and docstring of the
-        function it wraps (see :func:`functools.wraps`). Applying it raises
-        ``KeyError`` if ``key`` is already in ``registry``; the existing
-        record is left untouched.
-    """
-
-    # TODO: реализуйте декоратор
-    return lambda function: function
+    return decorator
