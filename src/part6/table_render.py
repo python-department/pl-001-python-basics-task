@@ -35,8 +35,7 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +63,26 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        rows: list[Sequence[str]] = [headers]
+        for key, value in data.items():
+            cells = value.get_cell_representation(str(key))
+            if len(cells) != len(headers):
+                raise ValueError("The number of cells must match the number of headers")
+            rows.append(cells)
+
+        widths = [
+            max(len(row[column]) for row in rows) for column in range(len(headers))
+        ]
+        result = [cls._format_row(row, widths) for row in rows]
+        separator = cls.COLUMN_DELIMITER.join(
+            ["", *("-" * (width + 2) for width in widths), ""]
+        )
+        result.insert(1, separator)
+        return "\n".join(result)
+
+    @classmethod
+    def _format_row(cls, row: Sequence[str], widths: Sequence[int]) -> str:
+        cells = [
+            f" {value.ljust(width)} " for value, width in zip(row, widths, strict=True)
+        ]
+        return cls.COLUMN_DELIMITER.join(["", *cells, ""])

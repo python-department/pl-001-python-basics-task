@@ -13,9 +13,11 @@ JSON object keys are always strings, so the ids are written as strings and
 converted back to ``int`` on loading.
 """
 
+import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from .models.product import Product
 
@@ -31,7 +33,7 @@ class FileStorage:
         Args:
             path: The path to the JSON file that keeps the data.
         """
-        # TODO: реализуйте функцию
+        self._path = Path(path)
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -53,8 +55,17 @@ class FileStorage:
                 a value.
             decimal.InvalidOperation: If a price string is not a number.
         """
-        # TODO: реализуйте функцию
-        yield from ()
+        try:
+            content = self._path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return
+
+        if not content.strip():
+            return
+
+        data = json.loads(content)
+        for product_id, fields in data.items():
+            yield int(product_id), Product.from_dict(fields, json=True)
 
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         """Replace the contents of the file with the given products.
@@ -62,6 +73,8 @@ class FileStorage:
         The file and its missing parent directories are created if they do not
         exist. All pairs are consumed before anything is created or written, so
         an error raised while iterating leaves the file system as it was.
+        The complete JSON is written to a temporary file beside the target,
+        which is replaced only after the write finishes successfully.
 
         Args:
             pairs: The ``(product id, product)`` pairs to keep. When an id is
@@ -71,7 +84,28 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        # TODO: реализуйте функцию
+        data = {
+            str(product_id): product.to_dict(json=True) for product_id, product in pairs
+        }
+        content = json.dumps(data, indent=4)
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+
+        temporary_path: Path | None = None
+        try:
+            with NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self._path.parent,
+                prefix=".products-",
+                suffix=".tmp",
+                delete=False,
+            ) as file:
+                temporary_path = Path(file.name)
+                file.write(content)
+            temporary_path.replace(self._path)
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
     @contextmanager
     def autosave(
@@ -98,5 +132,7 @@ class FileStorage:
         Raises:
             OSError: If the file cannot be written.
         """
-        # TODO: реализуйте функцию
-        yield
+        try:
+            yield
+        finally:
+            self.save(pairs)
