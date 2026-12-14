@@ -64,12 +64,16 @@ class ProductCrud:
                 with the default settings is used.
         """
         if id_generator is not None:
-            self.id_generator = id_generator
+            self.__id_generator = id_generator
         else:
-            self.id_generator = get_snowflake_id_generator()
+            self.__id_generator = get_snowflake_id_generator()
 
-        self.storage: dict[int, Product] = {}
-        self.names: set[str] = set()
+        self.__storage: dict[int, Product] = {}
+        self.__names: set[str] = set()
+
+    def __is_product_id_in_storage(self, product_id: int) -> None:
+        if product_id not in self.__storage:
+            raise KeyError(f"no product with id {product_id}")
 
     @classmethod
     def from_pairs(cls, pairs: Iterable[tuple[int, Product]]) -> Self:
@@ -95,11 +99,11 @@ class ProductCrud:
         result = cls()
 
         for product_id, product in pairs:
-            if product_id in result.storage:
+            if product_id in result.__storage:
                 raise KeyError(f"product id {product_id} is already taken")
             result._check_name_is_free(product.name)
-            result.storage[product_id] = product
-            result.names.add(product.name)
+            result.__storage[product_id] = product
+            result.__names.add(product.name)
 
         return result
 
@@ -112,7 +116,7 @@ class ProductCrud:
         Raises:
             KeyError: If ``name`` is taken in this store.
         """
-        if name in self.names:
+        if name in self.__names:
             raise KeyError(f"product name '{name}' is already taken")
 
     def __iter__(self) -> Iterator[tuple[int, Product]]:
@@ -127,7 +131,7 @@ class ProductCrud:
             A new iterator over the ``(product id, product)`` pairs, in the
             order the products were added.
         """
-        return iter(self.storage.items())
+        return iter(self.__storage.items())
 
     def __len__(self) -> int:
         """Count the stored products.
@@ -138,7 +142,7 @@ class ProductCrud:
         Returns:
             The number of products in the store.
         """
-        return len(self.storage)
+        return len(self.__storage)
 
     @property
     def command_name_to_stat(self) -> Registry:
@@ -173,9 +177,9 @@ class ProductCrud:
         product = Product.from_dict(fields)
         self._check_name_is_free(product.name)
 
-        product_id = self.id_generator()
-        self.storage[product_id] = product
-        self.names.add(product.name)
+        product_id = self.__id_generator()
+        self.__storage[product_id] = product
+        self.__names.add(product.name)
 
         return product_id
 
@@ -194,10 +198,9 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        if product_id not in self.storage:
-            raise KeyError(f"no product with id {product_id}")
+        self.__is_product_id_in_storage(product_id)
 
-        return self.storage[product_id]
+        return self.__storage[product_id]
 
     @collect_update_stats
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
@@ -225,18 +228,17 @@ class ProductCrud:
         When either is raised, the product is left unchanged, including the
         fields whose new values are valid.
         """
-        if product_id not in self.storage:
-            raise KeyError(f"no product with id {product_id}")
+        self.__is_product_id_in_storage(product_id)
 
-        old_product = self.storage[product_id]
+        old_product = self.__storage[product_id]
         new_product = old_product.get_merged_data(fields)
 
         if new_product.name != old_product.name:
             self._check_name_is_free(new_product.name)
 
-        self.names.remove(old_product.name)
-        self.names.add(new_product.name)
-        self.storage[product_id] = new_product
+        self.__names.remove(old_product.name)
+        self.__names.add(new_product.name)
+        self.__storage[product_id] = new_product
 
         return new_product
 
@@ -253,10 +255,9 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        if product_id not in self.storage:
-            raise KeyError(f"no product with id {product_id}")
+        self.__is_product_id_in_storage(product_id)
 
-        self.names.remove(self.storage[product_id].name)
-        del self.storage[product_id]
+        self.__names.remove(self.__storage[product_id].name)
+        del self.__storage[product_id]
 
         return product_id

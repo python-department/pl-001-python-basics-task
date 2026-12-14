@@ -133,14 +133,11 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         case [Command.DELETE, product_id]:
             print(product_crud.delete_product(int(product_id)))
 
-        case []:
-            print(f"{line!r} is not a command")
+        case [first_word, *_] if first_word in Command:
+            print(f"{line!r} names a command but its arguments are invalid")
 
-        case [first_word, *_]:
-            if first_word in Command:
-                print(f"{line!r} names a command but its arguments are invalid")
-            else:
-                print(f"{line!r} is not a command")
+        case _:
+            print(f"{line!r} is not a command")
 
     return True
 

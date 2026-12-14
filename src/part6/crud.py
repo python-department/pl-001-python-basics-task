@@ -23,7 +23,7 @@ be shared by every instance and live for the lifetime of the process.
 
 from collections.abc import Callable
 from copy import deepcopy
-from typing import Any
+from typing import Any, ClassVar
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
@@ -34,16 +34,6 @@ from .snowflake.snowflake_id import get_snowflake_id_generator
 # Counters of the four operations, shared by every instance of the store and
 # living for the lifetime of the process. The decorators below fill it with
 # one zeroed CallStat each, in the order CREATE, READ, UPDATE, DELETE.
-STATS_REGISTRY: Registry = {}
-
-collect_create_stats = collect_stats(
-    Command.CREATE, STATS_REGISTRY, (ValueError, KeyError)
-)
-collect_read_stats = collect_stats(Command.READ, STATS_REGISTRY, (KeyError,))
-collect_update_stats = collect_stats(
-    Command.UPDATE, STATS_REGISTRY, (ValueError, KeyError)
-)
-collect_delete_stats = collect_stats(Command.DELETE, STATS_REGISTRY, (KeyError,))
 
 
 class ProductCrud:
@@ -51,6 +41,17 @@ class ProductCrud:
 
     The call statistics of the operations are shared by every instance.
     """
+
+    STATS_REGISTRY: ClassVar[Registry] = {}
+
+    collect_create_stats = collect_stats(
+        Command.CREATE, STATS_REGISTRY, (ValueError, KeyError)
+    )
+    collect_read_stats = collect_stats(Command.READ, STATS_REGISTRY, (KeyError,))
+    collect_update_stats = collect_stats(
+        Command.UPDATE, STATS_REGISTRY, (ValueError, KeyError)
+    )
+    collect_delete_stats = collect_stats(Command.DELETE, STATS_REGISTRY, (KeyError,))
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         """Initialise an empty store.
@@ -63,12 +64,16 @@ class ProductCrud:
                 the default settings is used.
         """
         if id_generator is not None:
-            self.id_generator = id_generator
+            self.__id_generator = id_generator
         else:
-            self.id_generator = get_snowflake_id_generator()
+            self.__id_generator = get_snowflake_id_generator()
 
-        self.storage: dict[int, Product] = {}
-        self.names: set[str] = set()
+        self.__storage: dict[int, Product] = {}
+        self.__names: set[str] = set()
+
+    def __is_product_id_in_storage(self, product_id: int) -> None:
+        if product_id not in self.__storage:
+            raise KeyError(f"no product with id {product_id}")
 
     @property
     def id_to_product(self) -> dict[int, Product]:
@@ -79,7 +84,7 @@ class ProductCrud:
         operations on the store do not show up in an earlier snapshot. Reading
         it is not counted in the call statistics.
         """
-        return deepcopy(self.storage)
+        return deepcopy(self.__storage)
 
     @property
     def command_name_to_stat(self) -> Registry:
@@ -91,7 +96,7 @@ class ProductCrud:
         affects the statistics, and later calls do not show up in an earlier
         snapshot.
         """
-        return deepcopy(STATS_REGISTRY)
+        return deepcopy(ProductCrud.STATS_REGISTRY)
 
     @collect_create_stats
     def create_product(self, fields: dict[str, Any]) -> int:
@@ -113,12 +118,12 @@ class ProductCrud:
                 generator raises it.
         """
         product = Product.from_dict(fields)
-        if product.name in self.names:
+        if product.name in self.__names:
             raise KeyError(f"product name '{product.name}' is already taken")
 
-        product_id = self.id_generator()
-        self.storage[product_id] = product
-        self.names.add(product.name)
+        product_id = self.__id_generator()
+        self.__storage[product_id] = product
+        self.__names.add(product.name)
 
         return product_id
 
@@ -137,10 +142,9 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        if product_id not in self.storage:
-            raise KeyError(f"no product with id {product_id}")
+        self.__is_product_id_in_storage(product_id)
 
-        return self.storage[product_id]
+        return self.__storage[product_id]
 
     @collect_update_stats
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
@@ -168,18 +172,17 @@ class ProductCrud:
         When either is raised, the product is left unchanged, including the
         fields whose new values are valid.
         """
-        if product_id not in self.storage:
-            raise KeyError(f"no product with id {product_id}")
+        self.__is_product_id_in_storage(product_id)
 
-        old_product = self.storage[product_id]
+        old_product = self.__storage[product_id]
         new_product = old_product.get_merged_data(fields)
 
-        if new_product.name in self.names and new_product.name != old_product.name:
+        if new_product.name in self.__names and new_product.name != old_product.name:
             raise KeyError(f"product name '{new_product.name}' is already taken")
 
-        self.names.remove(old_product.name)
-        self.names.add(new_product.name)
-        self.storage[product_id] = new_product
+        self.__names.remove(old_product.name)
+        self.__names.add(new_product.name)
+        self.__storage[product_id] = new_product
 
         return new_product
 
@@ -196,10 +199,9 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        if product_id not in self.storage:
-            raise KeyError(f"no product with id {product_id}")
+        self.__is_product_id_in_storage(product_id)
 
-        self.names.remove(self.storage[product_id].name)
-        del self.storage[product_id]
+        self.__names.remove(self.__storage[product_id].name)
+        del self.__storage[product_id]
 
         return product_id

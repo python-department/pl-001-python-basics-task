@@ -20,10 +20,12 @@ class CallStat:
         Raises:
             ValueError: If either value is negative.
         """
-        self._amount_fail = 0
-        self._amount_success = 0
         self.amount_fail = amount_fail
         self.amount_success = amount_success
+
+    def __is_amount_natural(self, value: int) -> None:
+        if value < 0:
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
 
     @property
     def amount_fail(self) -> int:
@@ -37,8 +39,7 @@ class CallStat:
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        self.__is_amount_natural(value)
 
         self._amount_fail = value
 
@@ -54,8 +55,7 @@ class CallStat:
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        self.__is_amount_natural(value)
 
         self._amount_success = value
 

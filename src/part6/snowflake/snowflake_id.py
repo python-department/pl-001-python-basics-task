@@ -14,6 +14,7 @@ Each packed field can be read back on its own with :func:`decode_timestamp_ms`,
 :func:`decode_node_id` and :func:`decode_sequence_id`.
 """
 
+import math
 import time
 from collections.abc import Callable
 
@@ -41,7 +42,7 @@ def read_current_millis(epoch_ms: int) -> int:
         The count of whole milliseconds between ``epoch_ms`` and now. Negative
         if ``epoch_ms`` lies in the future.
     """
-    return int(time.time() * 1000 - epoch_ms)
+    return math.floor(time.time() * 1000 - epoch_ms)
 
 
 def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> int:
@@ -56,9 +57,7 @@ def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> 
         The absolute Unix time in milliseconds at which the identifier was
         generated.
     """
-    timestamp_ms = (snowflake_id >> (NODE_ID_BITS + SEQUENCE_ID_BITS)) & (
-        2**TIMESTAMP_BITS - 1
-    )
+    timestamp_ms = (snowflake_id >> (TIMESTAMP_SHIFT)) & (2**TIMESTAMP_BITS - 1)
     return int(timestamp_ms + epoch_ms)
 
 
@@ -73,7 +72,7 @@ def decode_node_id(snowflake_id: int) -> int:
         The node identifier packed into ``snowflake_id``, in the range
         ``[0, NODE_ID_MAX]``.
     """
-    return int((snowflake_id >> (SEQUENCE_ID_BITS)) & (2**NODE_ID_BITS - 1))
+    return int((snowflake_id >> (NODE_ID_SHIFT)) & (2**NODE_ID_BITS - 1))
 
 
 def decode_sequence_id(snowflake_id: int) -> int:
