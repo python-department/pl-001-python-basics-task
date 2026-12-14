@@ -16,6 +16,7 @@ Each packed field can be read back on its own with :func:`decode_timestamp_ms`,
 
 import time
 from collections.abc import Callable
+from typing import Final
 
 from .constants import (
     EPOCH_MS_DEFAULT,
@@ -28,13 +29,16 @@ from .constants import (
 )
 
 
+MILLISECONDS_PER_SECOND: Final[int] = 1000
+TIMESTAMP_SHIFT: Final[int] = SEQUENCE_ID_BITS + NODE_ID_BITS
+
+
 def read_current_millis(epoch_ms: int) -> int:
-    return int(time.time() * 1000) - epoch_ms
+    return int(time.time() * MILLISECONDS_PER_SECOND) - epoch_ms
 
 
 def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> int:
-    timestamp_shift = SEQUENCE_ID_BITS + NODE_ID_BITS
-    creation_time = (snowflake_id >> timestamp_shift) & TIMESTAMP_MS_MAX
+    creation_time = (snowflake_id >> TIMESTAMP_SHIFT) & TIMESTAMP_MS_MAX
     return creation_time + epoch_ms
 
 
@@ -78,7 +82,7 @@ def get_snowflake_id_generator(
         last_millisec = went_from_epoch
         last_sequence_id = sequence_id
         return (
-            (went_from_epoch << (NODE_ID_BITS + SEQUENCE_ID_BITS))
+            (went_from_epoch << TIMESTAMP_SHIFT)
             | (node_id << SEQUENCE_ID_BITS)
             | sequence_id
         )
