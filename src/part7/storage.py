@@ -17,9 +17,13 @@ import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
+from typing import Final
 
 from .models.product import Product
+
+
+JSON_INDENT: Final[int] = 4
 
 
 class FileStorage:
@@ -47,18 +51,16 @@ class FileStorage:
         data = {
             str(product_id): product.to_dict(json=True) for product_id, product in pairs
         }
-        content = json.dumps(data, indent=4, ensure_ascii=False).encode("utf-8")
+        content = json.dumps(data, indent=JSON_INDENT, ensure_ascii=False).encode(
+            "utf-8"
+        )
         parent = self._file_path.parent
         parent.mkdir(parents=True, exist_ok=True)
 
-        with NamedTemporaryFile(dir=parent, delete=False) as file:
-            temporary_path = Path(file.name)
-            try:
-                file.write(content)
-                file.close()
-                temporary_path.replace(self._file_path)
-            finally:
-                temporary_path.unlink(missing_ok=True)
+        with TemporaryDirectory(dir=parent) as temporary_directory:
+            temporary_path = Path(temporary_directory) / self._file_path.name
+            temporary_path.write_bytes(content)
+            temporary_path.replace(self._file_path)
 
     @contextmanager
     def autosave(

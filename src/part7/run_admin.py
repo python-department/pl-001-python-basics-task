@@ -60,7 +60,6 @@ from .storage import FileStorage
 from .table_render import TableRenderStr
 
 
-# Text shown before each line of console input is read.
 PROMPT: Final[str] = "admin> "
 HELP_TEXT: Final[str] = """\
 Available commands:
@@ -92,41 +91,38 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
     match command:
         case [Command.HELP]:
             print(HELP_TEXT)
-
         case [Command.EXIT]:
             return False
-
         case [Command.SHOW]:
             print(TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT))
-
         case [Command.CREATE, first_name, *name, s_price, s_quantity]:
             fields = create_fields([first_name, *name], s_price, s_quantity)
             print(product_crud.create_product(fields))
-
         case [Command.READ, s_product_id]:
             print(product_crud.read_product(int(s_product_id)))
-
-        case [Command.UPDATE, s_product_id, first_name, *name, s_price, s_quantity]:
+        case [
+            Command.UPDATE,
+            s_product_id,
+            first_name,
+            *name,
+            s_price,
+            s_quantity,
+        ]:
             product_id = int(s_product_id)
             fields = create_fields([first_name, *name], s_price, s_quantity)
             print(product_crud.update_product(product_id, fields))
-
         case [Command.DELETE, s_product_id]:
             print(product_crud.delete_product(int(s_product_id)))
-
         case [Command.STATS]:
             print(
                 TableRenderStr.render_table(
                     product_crud.command_name_to_stat.items(), TABLE_HEADERS_STATS
                 )
             )
-
         case [Command.COUNT]:
             print(len(product_crud))
-
         case [com, *_] if com in Command:
             print(f"{line!r} names a command but its arguments are invalid")
-
         case _:
             print(f"{line!r} is not a command")
     return True

@@ -41,7 +41,6 @@ class ProductCrud:
     """
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
-        self._uses_default_generator = id_generator is None
         if id_generator is None:
             id_generator = get_snowflake_id_generator()
         self._id_generator: Callable[[], int] = id_generator
@@ -54,11 +53,8 @@ class ProductCrud:
         for product_id, product in pairs:
             if product_id in new_crud._products:
                 raise KeyError(f"product id {product_id} is already taken")
-            if product.name in new_crud._name_to_id:
-                raise KeyError(f"product name {product.name!r} is already taken")
-
-            new_crud._products[product_id] = product
-            new_crud._name_to_id[product.name] = product_id
+            new_crud._check_name_available(product.name)
+            new_crud._store_product(product_id, product)
         return new_crud
 
     def __iter__(self) -> Iterator[tuple[int, Product]]:
@@ -67,9 +63,20 @@ class ProductCrud:
     def __len__(self) -> int:
         return len(self._products)
 
-    def _in_products(self, product_id: int) -> None:
-        if product_id not in self._products:
-            raise KeyError(f"no product with id {product_id}")
+    def _get_product(self, product_id: int) -> Product:
+        try:
+            return self._products[product_id]
+        except KeyError:
+            raise KeyError(f"no product with id {product_id}") from None
+
+    def _check_name_available(self, name: str, current_id: int | None = None) -> None:
+        owner_id = self._name_to_id.get(name)
+        if owner_id is not None and owner_id != current_id:
+            raise KeyError(f"product name {name!r} is already taken")
+
+    def _store_product(self, product_id: int, product: Product) -> None:
+        self._products[product_id] = product
+        self._name_to_id[product.name] = product_id
 
     @property
     def command_name_to_stat(self) -> Registry:
@@ -79,42 +86,30 @@ class ProductCrud:
     def create_product(self, fields: dict[str, Any]) -> int:
         new_product = Product.from_dict(fields)
 
-        if new_product.name in self._name_to_id:
-            raise KeyError(f"product name {new_product.name!r} is already taken")
+        self._check_name_available(new_product.name)
 
         product_id = self._id_generator()
-        if self._uses_default_generator:
-            while product_id in self._products:
-                product_id = self._id_generator()
 
-        self._products[product_id] = new_product
-        self._name_to_id[new_product.name] = product_id
+        self._store_product(product_id, new_product)
         return product_id
 
     @collect_stats(Command.READ, _stat_registry, (KeyError,))
     def read_product(self, product_id: int) -> Product:
-        self._in_products(product_id)
-        return self._products[product_id]
+        return self._get_product(product_id)
 
     @collect_stats(Command.UPDATE, _stat_registry, (KeyError, ValueError))
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
-        self._in_products(product_id)
-        new_product = self._products[product_id].get_merged_data(fields)
-        if (
-            new_product.name != self._products[product_id].name
-            and new_product.name in self._name_to_id
-        ):
-            raise KeyError(f"product name {new_product.name!r} is already taken")
-        if new_product.name != self._products[product_id].name:
-            del self._name_to_id[self._products[product_id].name]
-        self._products[product_id] = new_product
-        self._name_to_id[new_product.name] = product_id
+        old_product = self._get_product(product_id)
+        new_product = old_product.get_merged_data(fields)
+        self._check_name_available(new_product.name, current_id=product_id)
+        if new_product.name != old_product.name:
+            del self._name_to_id[old_product.name]
+        self._store_product(product_id, new_product)
         return new_product
 
     @collect_stats(Command.DELETE, _stat_registry, (KeyError,))
     def delete_product(self, product_id: int) -> int:
-        self._in_products(product_id)
-        product_name = self._products[product_id].name
+        product_name = self._get_product(product_id).name
         if self._name_to_id.get(product_name) != product_id:
             raise KeyError
         del self._name_to_id[product_name]

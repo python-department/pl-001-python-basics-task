@@ -45,8 +45,6 @@ class TableRenderStr:
         if not rows:
             return [len(header) for header in headers]
 
-        # zip(*rows) транспонирует матрицу, превращая столбцы в строки.
-        # Это избавляет от использования range(len(...))
         return [
             max(len(header), *(len(cell) for cell in col))
             for header, col in zip(headers, zip(*rows))
@@ -69,7 +67,7 @@ class TableRenderStr:
             raise ValueError
         widths = cls._get_column_widths(data_rows, headers)
 
-        header_line = cls._format_table_row(list(headers), widths)
+        header_line = cls._format_table_row(headers, widths)
 
         inner_sep = cls.COLUMN_DELIMITER.join("-" * (w + CELL_PADDING) for w in widths)
         sep_line = f"{cls.COLUMN_DELIMITER}{inner_sep}{cls.COLUMN_DELIMITER}"
