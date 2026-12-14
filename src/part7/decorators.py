@@ -16,6 +16,7 @@ from functools import wraps
 
 from .models.stats import CallStat
 
+
 # Counters of every decorated function, filed under the key given to
 # collect_stats.
 type Registry = dict[str, CallStat]
