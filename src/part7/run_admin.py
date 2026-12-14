@@ -1,96 +1,92 @@
-"""Interactive admin console for the part7 in-memory product store.
-
-Running this module as
-``python -m src.part7.run_admin <path to a JSON file>`` starts a
-read-eval-print loop over a single
-:class:`~src.part7.crud.ProductCrud` store. The store is loaded from the
-file at startup, lives in memory during the session and is saved back to the
-file when the loop is left, with
-:class:`~src.part7.storage.FileStorage`. A missing or empty file gives an
-empty store. Every line typed at the prompt is stripped of surrounding
-whitespace and matched against the commands of
-:class:`~src.part7.enumerations.Command`:
-
-* ``help`` -- print the list of commands and what each one does;
-* ``exit`` -- leave the loop and end the program;
-* ``show`` -- print the whole store as a text table;
-* ``create <name...> <price> <quantity>`` -- add a product and print its id;
-* ``read <id>`` -- print one product;
-* ``update <id> <name...> <price> <quantity>`` -- overwrite a product and
-  print its new state;
-* ``delete <id>`` -- remove a product and print its id;
-* ``stats`` -- print how many times each CRUD command succeeded and failed,
-  with its success rate, as a text table;
-* ``count`` -- print the number of products in the store.
-
-For ``create`` and ``update`` the price and quantity are always the last
-two words of the line; everything between the verb (and, for ``update``,
-the id) and those two words is joined with single spaces into the
-product name, so a multi-word name such as ``Gibson SG Junior`` needs no
-quoting.
-
-The four CRUD commands forward to the methods of the store, which issues the
-identifiers of new products itself. ``read`` and ``update`` print the product
-as its string form, and the tables of ``show`` and ``stats`` are drawn by
-:class:`~src.part7.table_render.TableRenderStr`. The counters behind
-``stats`` are collected by the store
-(:attr:`~src.part7.crud.ProductCrud.command_name_to_stat`); a command
-whose arguments do not parse never reaches it and is not counted.
-
-No bad line stops the loop; of all the commands only ``exit`` does. An empty
-line, or one whose first word is not a known verb, prints an "is not a
-command" notice. A line that starts with a known verb but carries the wrong
-number of arguments for it prints a distinct "arguments are invalid" notice.
-When a command fails -- an id, price or quantity argument that will not
-parse, an unknown id, a name that is already taken, a value the product model
-refuses -- the console prints that the command led to an error, followed by
-the text of the exception. In all these cases the store is left unchanged.
-"""
-
-from argparse import ArgumentParser
-from decimal import InvalidOperation
+import argparse
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
 from .storage import FileStorage
+from .table_render import TableRenderStr
 
 
-# TODO: задайте приглашение и текст справки, см. TASK.md
+PROMPT: Final[str] = "admin> "
 
-# Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+  count                                      print the number of products in the store
 
-# Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
+
+
+def _create_product_fields(name: str, price: str, quantity: str) -> dict[str, object]:
+    return {
+        "name": name,
+        "price": Decimal(price),
+        "quantity": int(quantity),
+    }
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
-    """Parse one console line and carry out the command it names.
+    words = line.split()
+    match words:
+        case [Command.HELP]:
+            print(HELP_TEXT)
 
-    Args:
-        product_crud: The product store shared across the session; changed
-            by the ``create``, ``update`` and ``delete`` commands.
-        line: One line of console input, already stripped of surrounding
-            whitespace.
+        case [Command.EXIT]:
+            return False
 
-    Returns:
-        ``True`` to keep the read-eval-print loop running, or ``False``
-        once the ``exit`` command has been seen. A line that is not a
-        known command, or that has the wrong number of arguments for its
-        command, prints a notice and still returns ``True``.
+        case [Command.SHOW]:
+            print(TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT))
 
-    Raises:
-        KeyError: If the store has no product with the given id, or the
-            name is already taken.
-        ValueError: If the id or quantity argument is not a base-10 integer,
-            the product model rejects a value, or no identifier can be
-            issued for a new product.
-        decimal.InvalidOperation: If the price argument is not a decimal
-            number, or is too large for the product model to round.
-    """
-    # TODO: реализуйте функцию
-    return False
+        case [Command.STATS]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat.items(), TABLE_HEADERS_STATS
+                )
+            )
+
+        case [Command.COUNT]:
+            print(len(product_crud))
+
+        case [Command.CREATE, *word_in_name, price, quantity] if word_in_name:
+            name = " ".join(word_in_name)
+            product_id = product_crud.create_product(
+                _create_product_fields(name, price, quantity)
+            )
+            print(product_id)
+
+        case [Command.READ, id_num]:
+            product = product_crud.read_product(int(id_num))
+            print(product)
+
+        case [Command.UPDATE, id_num, *word_in_name, price, quantity] if word_in_name:
+            name = " ".join(word_in_name)
+            updated_product = product_crud.update_product(
+                int(id_num), _create_product_fields(name, price, quantity)
+            )
+            print(updated_product)
+
+        case [Command.DELETE, id_num]:
+            product_id = product_crud.delete_product(int(id_num))
+            print(product_id)
+
+        case _:
+            sentence = " ".join(words)
+            if words and words[0] in Command:
+                print(f"{sentence!r} names a command but its arguments are invalid")
+            else:
+                print(f"{sentence!r} is not a command")
+    return True
 
 
 def _parse_storage_path() -> Path:
@@ -103,7 +99,7 @@ def _parse_storage_path() -> Path:
         SystemExit: If the argument is missing or there are extra ones, after
             the usage notice is printed to stderr; also after ``--help``.
     """
-    parser = ArgumentParser(description="Admin console for a product store.")
+    parser = argparse.ArgumentParser(description="Admin console for a product store.")
     parser.add_argument("path", help="JSON file that keeps the store")
 
     return Path(parser.parse_args().path)

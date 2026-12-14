@@ -1,14 +1,8 @@
-"""Rendering of key-value pairs as a text table meant to be printed to a terminal.
-
-The module provides :class:`TableRenderStr`. It knows nothing about the kind of
-data it shows: the value of every pair describes its own row through the
-:class:`CellRepresentable` protocol, and the caller supplies the column headers,
-for example :data:`~src.part7.constants.TABLE_HEADERS_PRODUCT` or
-:data:`~src.part7.constants.TABLE_HEADERS_STATS`.
-"""
-
 from collections.abc import Iterable, Sequence
 from typing import Final, Protocol
+
+
+CELL_PADDING: Final[int] = 1
 
 
 class CellRepresentable(Protocol):
@@ -30,39 +24,62 @@ class CellRepresentable(Protocol):
         ...
 
 
-class TableRenderStr:
-    """Renderer of key-value pairs as a string table with data-sized columns."""
+def size_check[K, V: CellRepresentable](
+    values: Iterable[tuple[K, V]], headers: Sequence[str]
+) -> list[int]:  # находит нужные размеры столбцов
 
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    column_size = []
+    for header in headers:
+        column_size.append(len(header))
+
+    for key, value in values:
+        items = value.get_cell_representation(str(key))
+        if len(items) != len(headers):
+            raise ValueError
+        for i, item in enumerate(items):
+            column_size[i] = max(len(item), column_size[i])
+
+    return column_size
+
+
+def output_line(
+    values: Sequence[str],
+    size: Sequence[int],
+    delimiter: str,
+) -> str:
+    line = delimiter
+    for item_id in range(len(values)):
+        line += (
+            f"{' ' * CELL_PADDING}"
+            f"{values[item_id]!s:<{size[item_id]}}"
+            f"{' ' * CELL_PADDING}{delimiter}"
+        )
+    return line + "\n"
+
+
+class TableRenderStr:
+    COLUMN_DELIMITER = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Iterable[tuple[K, V]], headers: Sequence[str]
     ) -> str:
-        """Render key-value pairs as a text table with data-sized columns.
+        rows = list(data)
 
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
+        res = ""
+        sizes = size_check(rows, headers)
 
-        Args:
-            data: The ``(key, value)`` pairs to render. They are read once.
-            headers: The header label of each column, left to right.
+        res += output_line(headers, sizes, cls.COLUMN_DELIMITER)
 
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
+        for column_size in sizes:
+            res += f"{cls.COLUMN_DELIMITER}{'-' * (column_size + 2 * CELL_PADDING)}"
 
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+        res += f"{cls.COLUMN_DELIMITER}\n"
+
+        for key, value in rows:
+            items = value.get_cell_representation(str(key))
+            res += output_line(items, sizes, cls.COLUMN_DELIMITER)
+
+        if res.endswith("\n"):
+            return res[:-1]
+        return res

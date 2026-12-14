@@ -10,6 +10,7 @@ class Command(StrEnum):
     Each member is also a ``str`` equal to its value.
     """
 
+    COUNT = "count"
     HELP = "help"
     EXIT = "exit"
     SHOW = "show"
