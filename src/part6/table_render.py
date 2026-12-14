@@ -7,7 +7,7 @@ for example :data:`~src.part6.constants.TABLE_HEADERS_PRODUCT` or
 :data:`~src.part6.constants.TABLE_HEADERS_STATS`.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from typing import Final, Protocol
 
 
@@ -40,7 +40,7 @@ class TableRenderStr:
 
     @classmethod
     def render_table[K, V: CellRepresentable](
-        cls, data: Mapping[K, V], headers: Sequence[str]
+        cls, data: Iterable[tuple[K, V]], headers: Sequence[str]
     ) -> str:
         """Render a mapping as a text table with data-sized columns.
 
@@ -66,7 +66,7 @@ class TableRenderStr:
         """
         # TODO: реализуйте функцию
         rows = [headers]
-        for key, value in data.items():
+        for key, value in data:
             cells = tuple(value.get_cell_representation(str(key)))
             if len(cells) != len(headers):
                 raise ValueError(
