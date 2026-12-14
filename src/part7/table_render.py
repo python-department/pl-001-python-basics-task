@@ -8,7 +8,7 @@ for example :data:`~src.part7.constants.TABLE_HEADERS_PRODUCT` or
 """
 
 from collections.abc import Iterable, Sequence
-from typing import Final, Protocol
+from typing import Protocol
 
 
 class CellRepresentable(Protocol):
@@ -36,33 +36,43 @@ class TableRenderStr:
     # Character that separates the cells of a table row and frames it on both
     # sides.
     # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Iterable[tuple[K, V]], headers: Sequence[str]
     ) -> str:
-        """Render key-value pairs as a text table with data-sized columns.
+        headers_list = [str(h) for h in headers]
+        rows_data: list[list[str]] = []
+        for key, value in data:
+            cells = value.get_cell_representation(str(key))
+            if len(cells) != len(headers_list):
+                raise ValueError(
+                    f"Row has {len(cells)} cells, but expected {len(headers_list)}"
+                )
+            rows_data.append([str(cell) for cell in cells])
 
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
+        all_rows = [headers_list] + rows_data
+        widths = [
+            max(len(row[i]) for row in all_rows) for i in range(len(headers_list))
+        ]
 
-        Args:
-            data: The ``(key, value)`` pairs to render. They are read once.
-            headers: The header label of each column, left to right.
+        def format_row(row: Sequence[str]) -> str:
+            return (
+                f"{cls.COLUMN_DELIMITER} "
+                + f" {cls.COLUMN_DELIMITER} ".join(
+                    v.ljust(w) for v, w in zip(row, widths)
+                )
+                + f" {cls.COLUMN_DELIMITER}"
+            )
 
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
+        delimiter = cls.COLUMN_DELIMITER
+        separator = (
+            f"{delimiter}-"
+            + f"-{delimiter}-".join("-" * w for w in widths)
+            + f"-{delimiter}"
+        )
+        lines = [format_row(headers_list), separator]
+        lines.extend(format_row(row) for row in rows_data)
 
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+        return "\n".join(lines)
