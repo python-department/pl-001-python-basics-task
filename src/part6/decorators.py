@@ -1,6 +1,5 @@
 from collections.abc import Callable
-
-from functoolls import wraps
+from functools import wraps
 
 from .models.stats import CallStat
 
