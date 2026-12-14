@@ -36,7 +36,7 @@ class TableRenderStr:
     # Character that separates the cells of a table row and frames it on both
     # sides.
     # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -65,4 +65,53 @@ class TableRenderStr:
                 of headers.
         """
         # TODO: реализуйте функцию
-        return ""
+        rows = cls._collect_rows(data, len(headers))
+        width = cls._colum_width(headers, rows)
+        lines = [
+            cls._format_rows(headers, width),
+            cls._make_stop_line(width),
+            *(cls._format_rows(row, width) for row in rows),
+        ]
+        return "\n".join(lines)
+
+    @classmethod
+    def _collect_rows[K, V: CellRepresentable](
+        cls, data: Iterable[tuple[K, V]], expepected_colum: int
+    ) -> list[Sequence[str]]:
+        rows: list[Sequence[str]] = []
+        for key, item in data:
+            row = item.get_cell_representation(str(key))
+            if len(row) != expepected_colum:
+                raise ValueError(
+                    f"wrong number of cells in row, {len(row)} cells have to be {expepected_colum}"
+                )
+            rows.append(row)
+        return rows
+
+    @classmethod
+    def _colum_width(
+        cls, headers: Sequence[str], rows: Sequence[Sequence[str]]
+    ) -> list[int]:
+        width = [len(i) for i in headers]
+        for row in rows:
+            for i, text in enumerate(row):
+                width[i] = max(width[i], len(text))
+        return width
+
+    @classmethod
+    def _format_rows(cls, cells: Sequence[str], width: Sequence[int]) -> str:
+        texts = [f" {text:<{width[i]}} " for i, text in enumerate(cells)]
+        return (
+            cls.COLUMN_DELIMITER
+            + cls.COLUMN_DELIMITER.join(texts)
+            + cls.COLUMN_DELIMITER
+        )
+
+    @classmethod
+    def _make_stop_line(cls, width: Sequence[int]) -> str:
+        stop_line = ["-" * (w + 2) for w in width]
+        return (
+            cls.COLUMN_DELIMITER
+            + cls.COLUMN_DELIMITER.join(stop_line)
+            + cls.COLUMN_DELIMITER
+        )
