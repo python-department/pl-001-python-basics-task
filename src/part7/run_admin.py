@@ -11,6 +11,11 @@ from .storage import FileStorage
 from .table_render import TableRenderStr
 
 
+_MIN_CREATE_ARGS: Final[int] = 3
+_MIN_UPDATE_ARGS: Final[int] = 4
+_READ_ARGS: Final[int] = 1
+_DELETE_ARGS: Final[int] = 1
+
 PROMPT: Final[str] = "admin> "
 
 HELP_TEXT: Final[str] = """Available commands:
@@ -37,6 +42,11 @@ def _parse_product_fields(words: list[str]) -> dict[str, object]:
     }
 
 
+def _invalid_arguments(line: str) -> bool:
+    print(f"{line!r} names a command but its arguments are invalid")
+    return True
+
+
 def _parse_storage_path() -> Path:
     parser = ArgumentParser(description="Admin console for a product store.")
     parser.add_argument("path", help="JSON file that keeps the store")
@@ -54,29 +64,25 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
 
     if verb == Command.HELP:
         if args:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+            return _invalid_arguments(line)
         print(HELP_TEXT)
         return True
 
     if verb == Command.EXIT:
         if args:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+            return _invalid_arguments(line)
         return False
 
     if verb == Command.SHOW:
         if args:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+            return _invalid_arguments(line)
         table = TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT)
         print(table)
         return True
 
     if verb == Command.STATS:
         if args:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+            return _invalid_arguments(line)
         table = TableRenderStr.render_table(
             product_crud.command_name_to_stat.items(), TABLE_HEADERS_STATS
         )
@@ -85,32 +91,28 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
 
     if verb == Command.COUNT:
         if args:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+            return _invalid_arguments(line)
         print(len(product_crud))
         return True
 
     if verb == Command.CREATE:
-        if len(args) < 3:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+        if len(args) < _MIN_CREATE_ARGS:
+            return _invalid_arguments(line)
         fields = _parse_product_fields(args)
         new_id = product_crud.create_product(fields)
         print(new_id)
         return True
 
     if verb == Command.READ:
-        if len(args) != 1:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+        if len(args) != _READ_ARGS:
+            return _invalid_arguments(line)
         product_id = int(args[0])
         print(str(product_crud.read_product(product_id)))
         return True
 
     if verb == Command.UPDATE:
-        if len(args) < 4:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+        if len(args) < _MIN_UPDATE_ARGS:
+            return _invalid_arguments(line)
         product_id = int(args[0])
         fields = _parse_product_fields(args[1:])
         product = product_crud.update_product(product_id, fields)
@@ -118,9 +120,8 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         return True
 
     if verb == Command.DELETE:
-        if len(args) != 1:
-            print(f"{line!r} names a command but its arguments are invalid")
-            return True
+        if len(args) != _DELETE_ARGS:
+            return _invalid_arguments(line)
         product_id = int(args[0])
         deleted = product_crud.delete_product(product_id)
         print(deleted)

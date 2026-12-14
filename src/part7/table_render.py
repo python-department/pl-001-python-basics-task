@@ -1,5 +1,5 @@
 from collections.abc import Iterable, Sequence
-from typing import Final, Protocol
+from typing import ClassVar, Protocol
 
 
 class CellRepresentable(Protocol):
@@ -7,7 +7,28 @@ class CellRepresentable(Protocol):
 
 
 class TableRenderStr:
-    COLUMN_DELIMITER: Final[str] = "|"
+    COLUMN_DELIMITER: ClassVar[str] = "|"
+
+    @classmethod
+    def _compute_widths(
+        cls, rows: list[list[str]], headers: Sequence[str]
+    ) -> list[int]:
+        widths = [len(h) for h in headers]
+        for row in rows:
+            for i, cell in enumerate(row):
+                widths[i] = max(widths[i], len(cell))
+        return widths
+
+    @classmethod
+    def _format_row(
+        cls, cells: Sequence[str], widths: list[int], delimiter: str
+    ) -> str:
+        padded = [cell.ljust(widths[i]) for i, cell in enumerate(cells)]
+        return f"{delimiter} {' | '.join(padded)} {delimiter}"
+
+    @classmethod
+    def _format_separator(cls, widths: list[int], delimiter: str) -> str:
+        return delimiter + delimiter.join("-" * (w + 2) for w in widths) + delimiter
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -22,23 +43,11 @@ class TableRenderStr:
                 )
             rows.append(cells)
 
-        widths = [len(h) for h in headers]
-        for row in rows:
-            for i, cell in enumerate(row):
-                widths[i] = max(widths[i], len(cell))
-
-        d = cls.COLUMN_DELIMITER
-
-        def line(cells: list[str]) -> str:
-            return (
-                d
-                + " "
-                + f" {d} ".join(cell.ljust(widths[i]) for i, cell in enumerate(cells))
-                + " "
-                + d
-            )
-
-        header_line = line(list(headers))
-        sep = d + d.join("-" * (w + 2) for w in widths) + d
-        body = [line(r) for r in rows]
-        return "\n".join([header_line, sep, *body])
+        widths = cls._compute_widths(rows, headers)
+        delimiter = cls.COLUMN_DELIMITER
+        lines = [
+            cls._format_row(headers, widths, delimiter),
+            cls._format_separator(widths, delimiter),
+        ]
+        lines.extend(cls._format_row(r, widths, delimiter) for r in rows)
+        return "\n".join(lines)

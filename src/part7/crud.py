@@ -1,5 +1,5 @@
 from collections.abc import Callable, Iterable, Iterator
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
@@ -8,10 +8,9 @@ from .models.stats import CallStat
 from .snowflake import get_snowflake_id_generator
 
 
-_SHARED_REGISTRY: Registry = {}
-
-
 class ProductCrud:
+    _registry: ClassVar[Registry] = {}
+
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         if id_generator is None:
             id_generator = get_snowflake_id_generator()
@@ -40,11 +39,11 @@ class ProductCrud:
     @property
     def command_name_to_stat(self) -> Registry:
         result: Registry = {}
-        for name, stat in _SHARED_REGISTRY.items():
+        for name, stat in self._registry.items():
             result[name] = CallStat(stat.amount_fail, stat.amount_success)
         return result
 
-    @collect_stats(Command.CREATE, _SHARED_REGISTRY, (ValueError, KeyError))
+    @collect_stats(Command.CREATE, _registry, (ValueError, KeyError))
     def create_product(self, fields: dict[str, Any]) -> int:
         product = Product.from_dict(fields)
         if product.name in self._names:
@@ -54,13 +53,13 @@ class ProductCrud:
         self._names.add(product.name)
         return new_id
 
-    @collect_stats(Command.READ, _SHARED_REGISTRY, (KeyError,))
+    @collect_stats(Command.READ, _registry, (KeyError,))
     def read_product(self, product_id: int) -> Product:
         if product_id not in self._store:
             raise KeyError(f"no product with id {product_id}")
         return self._store[product_id]
 
-    @collect_stats(Command.UPDATE, _SHARED_REGISTRY, (ValueError, KeyError))
+    @collect_stats(Command.UPDATE, _registry, (ValueError, KeyError))
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
         if product_id not in self._store:
             raise KeyError(f"no product with id {product_id}")
@@ -74,7 +73,7 @@ class ProductCrud:
             self._names.add(merged.name)
         return merged
 
-    @collect_stats(Command.DELETE, _SHARED_REGISTRY, (KeyError,))
+    @collect_stats(Command.DELETE, _registry, (KeyError,))
     def delete_product(self, product_id: int) -> int:
         if product_id not in self._store:
             raise KeyError(f"no product with id {product_id}")
