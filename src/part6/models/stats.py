@@ -14,14 +14,18 @@ class CallStat:
         self.amount_fail = amount_fail
         self.amount_success = amount_success
 
+    @staticmethod
+    def _value_sign_check(value: int) -> None:
+        if value < 0:
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
+
     @property
     def amount_fail(self) -> int:
         return self._amount_fail
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        self._value_sign_check(value)
         self._amount_fail = value
 
     @property
@@ -30,8 +34,7 @@ class CallStat:
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        if value < 0:
-            raise ValueError(f"A counter cannot have a negative value, got {value}")
+        self._value_sign_check(value)
         self._amount_success = value
 
     def get_success_rate(self) -> str:

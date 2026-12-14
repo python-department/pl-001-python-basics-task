@@ -1,5 +1,5 @@
 from decimal import Decimal, InvalidOperation
-from typing import Final
+from typing import Any, Final
 
 from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
@@ -26,68 +26,63 @@ line; everything before them is the product name, so it may contain spaces
 """
 
 
+def build_fields(name_words: list[str], price: str, quantity: str) -> dict[str, Any]:
+    return {
+        NAME_KEY: " ".join(name_words),
+        PRICE_KEY: Decimal(price),
+        QUANTITY_KEY: int(quantity),
+    }
+
+
 def run_command(product_crud: ProductCrud, line: str) -> bool:
     splitted_line = line.split()
 
     if not splitted_line:
-        print(f"'{line}' is not a command")
+        print(f"{line!r} is not a command")
         return True
-    command = splitted_line.pop(0)
-    match command:
-        case Command.HELP if not splitted_line:
+
+    match splitted_line:
+        case [Command.HELP]:
             print(HELP_TEXT)
-            return True
-        case Command.EXIT if not splitted_line:
+        case [Command.EXIT]:
             return False
-        case Command.SHOW if not splitted_line:
+        case [Command.SHOW]:
             print(
                 TableRenderStr.render_table(
                     product_crud.id_to_product, TABLE_HEADERS_PRODUCT
                 )
             )
-            return True
-        case Command.STATS if not splitted_line:
+        case [Command.STATS]:
             print(
                 TableRenderStr.render_table(
                     product_crud.command_name_to_stat, TABLE_HEADERS_STATS
                 )
             )
-            return True
-        case Command.CREATE if len(splitted_line) >= 3:
+        case [Command.CREATE, *word_in_name, str_price, str_quantity] if word_in_name:
             print(
                 product_crud.create_product(
-                    {
-                        NAME_KEY: " ".join(splitted_line[:-2]),
-                        PRICE_KEY: Decimal(splitted_line[-2]),
-                        QUANTITY_KEY: int(splitted_line[-1]),
-                    }
+                    build_fields(word_in_name, str_price, str_quantity)
                 )
             )
-            return True
-        case Command.UPDATE if len(splitted_line) >= 4:
+        case [Command.UPDATE, str_id, *word_in_name, str_price, str_quantity] if (
+            word_in_name
+        ):
             print(
                 product_crud.update_product(
-                    int(splitted_line[0]),
-                    {
-                        NAME_KEY: " ".join(splitted_line[1:-2]),
-                        PRICE_KEY: Decimal(splitted_line[-2]),
-                        QUANTITY_KEY: int(splitted_line[-1]),
-                    },
+                    int(str_id), build_fields(word_in_name, str_price, str_quantity)
                 )
             )
-            return True
-        case Command.READ if len(splitted_line) == 1:
-            print(product_crud.read_product(int(splitted_line[0])))
-            return True
-        case Command.DELETE if len(splitted_line) == 1:
-            print(product_crud.delete_product(int(splitted_line[0])))
-            return True
+        case [Command.READ, str_id]:
+            print(product_crud.read_product(int(str_id)))
+        case [Command.DELETE, str_id]:
+            print(product_crud.delete_product(int(str_id)))
         case _:
-            if command in Command:
+            if splitted_line[0] in Command:
                 print(f"{line!r} names a command but its arguments are invalid")
             else:
                 print(f"{line!r} is not a command")
-            return True
+
+    return True
 
 
 def main() -> None:

@@ -27,6 +27,10 @@ class ProductCrud:
         self._storage: dict[int, Product] = {}  # аннотации по просьбе провекри
         self._name_to_id: dict[str, int] = {}
 
+    def _check_product_id_in_storage(self, product_id: int) -> None:
+        if product_id not in self._storage:
+            raise KeyError(f"no product with id {product_id}")
+
     @property
     def id_to_product(self) -> dict[int, Product]:
         return copy.deepcopy(self._storage)
@@ -50,14 +54,12 @@ class ProductCrud:
 
     @collect_stats(Command.READ, _stats, (KeyError,))
     def read_product(self, product_id: int) -> Product:
-        if product_id not in self._storage:
-            raise KeyError(f"no product with id {product_id}")
+        self._check_product_id_in_storage(product_id)
         return self._storage[product_id]
 
     @collect_stats(Command.UPDATE, _stats, (ValueError, KeyError))
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
-        if product_id not in self._storage:
-            raise KeyError(f"no product with id {product_id}")
+        self._check_product_id_in_storage(product_id)
 
         old_product = self._storage[product_id]
         updated_product = old_product.get_merged_data(fields)
@@ -79,8 +81,7 @@ class ProductCrud:
 
     @collect_stats(Command.DELETE, _stats, (KeyError,))
     def delete_product(self, product_id: int) -> int:
-        if product_id not in self._storage:
-            raise KeyError(f"no product with id {product_id}")
+        self._check_product_id_in_storage(product_id)
 
         deletable = self._storage.pop(product_id)
         del self._name_to_id[deletable.name]

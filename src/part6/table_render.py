@@ -37,11 +37,11 @@ class TableRenderStr:  ## разбил на отдельные ф-ции что�
             raise ValueError
 
         maxlens = cls._column_widths(headers, rows)
-        header_str = cls._render_header(headers, maxlens)
+        header_str = cls._render_row(headers, maxlens)
         separating_str = cls._render_separator(maxlens)
-        body_str = cls._render_body(rows, maxlens)
+        body_str = "".join("\n" + cls._render_row(row, maxlens) for row in rows)
 
-        return header_str + "\n" + separating_str + body_str
+        return f"{header_str}\n{separating_str}{body_str}"
 
     @classmethod
     def _column_widths(
@@ -54,13 +54,6 @@ class TableRenderStr:  ## разбил на отдельные ф-ции что�
         return list(map(max, lens.values()))
 
     @classmethod
-    def _render_header(cls, headers: Sequence[str], maxlens: Sequence[int]) -> str:
-        header_str = cls.COLUMN_DELIMITER
-        for header, length in zip(headers, maxlens):
-            header_str += f" {header.ljust(length)} {cls.COLUMN_DELIMITER}"
-        return header_str
-
-    @classmethod
     def _render_separator(cls, maxlens: Sequence[int]) -> str:
         separating_str = cls.COLUMN_DELIMITER
         for length in maxlens:
@@ -68,10 +61,8 @@ class TableRenderStr:  ## разбил на отдельные ф-ции что�
         return separating_str
 
     @classmethod
-    def _render_body(cls, rows: Sequence[Sequence[str]], maxlens: Sequence[int]) -> str:
-        body_str = ""
-        for row in rows:
-            body_str += "\n" + cls.COLUMN_DELIMITER
-            for info, length in zip(row, maxlens):
-                body_str += f" {info.ljust(length)} {cls.COLUMN_DELIMITER}"
-        return body_str
+    def _render_row(cls, cells: Sequence[str], maxlens: Sequence[int]) -> str:
+        row_str = cls.COLUMN_DELIMITER
+        for info, length in zip(cells, maxlens):
+            row_str += f" {info.ljust(length)} {cls.COLUMN_DELIMITER}"
+        return row_str
