@@ -77,7 +77,9 @@ class TableRenderStr:
 
             table.append(cells)
 
-        widths = [max(len(cell) for cell in column) for column in zip(*table)]
+        widths = [
+            max(len(row[index]) for row in table) for index in range(len(headers))
+        ]
         lines = [cls._get_row_str(table[0], widths), cls._get_separator_str(widths)]
 
         for cells in table[1:]:
@@ -89,9 +91,9 @@ class TableRenderStr:
     def _get_row_str(cls, cells: list[str], widths: list[int]) -> str:
         cells_with_spaces = []
 
-        for cell, width in zip(cells, widths):
+        for index, cell in enumerate(cells):
             cells_with_spaces.append(
-                f"{cls._CELL_PADDING}{cell.ljust(width)}{cls._CELL_PADDING}"
+                f"{cls._CELL_PADDING}{cell.ljust(widths[index])}{cls._CELL_PADDING}"
             )
 
         middle = cls.COLUMN_DELIMITER.join(cells_with_spaces)

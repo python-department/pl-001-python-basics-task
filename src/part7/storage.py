@@ -95,6 +95,10 @@ class FileStorage:
         temp_path = self._path.with_name(f"{self._path.name}{TEMP_FILE_SUFFIX}")
 
         try:
+            # Кстати очень повезло, что у меня в инженерном практикуме по плюсам
+            # Тоже было сохранение и json файлы
+            # Поэтому я уже знаю что надо через временный путь делать
+            # Тут идея буквально как в инж праке
             temp_path.write_text(text, encoding=FILE_ENCODING)
             temp_path.replace(self._path)
         finally:
