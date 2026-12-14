@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
 
+
 # Number of fractional digits every stored rate is rounded to.
 RATE_PRECISION: Final[int] = 2
 # Quantisation step derived from RATE_PRECISION.

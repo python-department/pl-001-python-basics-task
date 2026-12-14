@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
 
+
 # Keys of the fields in the dictionaries a product is built from.
 NAME_KEY: Final[str] = "name"
 PRICE_KEY: Final[str] = "price"

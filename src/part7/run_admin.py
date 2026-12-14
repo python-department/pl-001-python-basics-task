@@ -55,6 +55,7 @@ from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .storage import FileStorage
 from .table_render import TableRenderStr
 
+
 # Text shown before each line of console input is read.
 PROMPT: Final[str] = "admin> "
 

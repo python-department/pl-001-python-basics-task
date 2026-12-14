@@ -21,6 +21,7 @@ from typing import Any, Final
 
 from .models.product import Product
 
+
 # Encoding of the JSON file.
 FILE_ENCODING: Final[str] = "utf-8"
 
