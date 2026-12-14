@@ -1,4 +1,4 @@
-"""Enumerations shared by the part7 modules."""
+"""Enumerations shared by the part6 modules."""
 
 from enum import StrEnum
 
@@ -18,3 +18,4 @@ class Command(StrEnum):
     UPDATE = "update"
     DELETE = "delete"
     STATS = "stats"
+    COUNT = "count"
