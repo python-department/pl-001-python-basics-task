@@ -58,10 +58,18 @@ class Product:
         return f"name: {self.name}, price: {self.price:.2f}, quantity: {self.quantity}"
 
     @classmethod
-    def from_dict(cls, fields: dict[str, Any]) -> Self:
+    def from_dict(
+        cls,
+        fields: dict[str, Any],
+        json: bool = False,
+    ) -> Self:
         name = fields[NAME_KEY]
         price = fields[PRICE_KEY]
         quantity = fields[QUANTITY_KEY]
+
+        if json:
+            price = Decimal(price)
+
         return cls(name, price, quantity)
 
     def get_merged_data(self, fields: dict[str, Any]) -> Self:
@@ -77,3 +85,12 @@ class Product:
             f"{self.price:.2f}",
             str(self.quantity),
         )
+
+    def to_dict(self, json: bool = False) -> dict[str, Any]:
+        price = f"{self.price:.2f}" if json else self.price
+
+        return {
+            NAME_KEY: self.name,
+            PRICE_KEY: price,
+            QUANTITY_KEY: self.quantity,
+        }
