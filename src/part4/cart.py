@@ -22,13 +22,13 @@ def add_to_cart(
     product_id: str,
     quantity: int,
 ) -> int | None:
-   if product_id not in storage:
+    if product_id not in storage:
         print(f"no product with id {product_id}")
         return None
 
-   product = storage[product_id]
-   if product[QUANTITY_KEY] < quantity:
-       print(
+    product = storage[product_id]
+    if product[QUANTITY_KEY] < quantity:
+        print(
             f"not enough stock for product {product_id}: "
             f"{product[QUANTITY_KEY]} available, {quantity} requested"
         )
