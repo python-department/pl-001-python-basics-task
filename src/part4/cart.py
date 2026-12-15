@@ -27,8 +27,8 @@ def add_to_cart(
         return None
 
    product = storage[product_id]
-    if product[QUANTITY_KEY] < quantity:
-        print(
+   if product[QUANTITY_KEY] < quantity:
+       print(
             f"not enough stock for product {product_id}: "
             f"{product[QUANTITY_KEY]} available, {quantity} requested"
         )
