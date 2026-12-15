@@ -36,7 +36,7 @@ from .utils import normalize_price, normalize_product_name
 
 
 def generate_product_id() -> str:
-   return str(uuid.uuid4())
+    return str(uuid.uuid4())
 
 
 def create_product(
@@ -68,6 +68,7 @@ def read_product(storage: dict[str, Product], product_id: str) -> Product | None
         print(f"no product with id {product_id}")
         return None
     return storage[product_id]
+    
 
 def update_product(
     storage: dict[str, Product],
