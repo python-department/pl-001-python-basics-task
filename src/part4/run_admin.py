@@ -118,7 +118,6 @@ def run_command(
     return True
 
 
-
 def main() -> None:
     storage: dict[str, Product] = {}
     product_names: set[str] = set()
