@@ -1,13 +1,3 @@
-"""Twitter Snowflake identifier generator and its bit layout.
-
-The package re-exports the public names of its modules:
-
-* :mod:`~src.part7.snowflake.snowflake_id` -- the generator factory, the
-  functions that decode the fields of an identifier and the clock reader;
-* :mod:`~src.part7.snowflake.constants` -- the bit layout of an
-  identifier and the default settings of the generator.
-"""
-
 from typing import Final
 
 from .constants import (
