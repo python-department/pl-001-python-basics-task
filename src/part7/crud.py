@@ -1,36 +1,34 @@
 """Create/read/update/delete operations over an in-memory product store.
 
 The module provides :class:`ProductCrud`. Every instance owns its own store --
-a mapping of product id to :class:`~src.part7.models.product.Product` -- so
+a mapping of product id to :class:`~src.part6.models.product.Product` -- so
 callers only pass in what an operation is about.
 
 Product values are normalised and validated by the
-:class:`~src.part7.models.product.Product` model. Names should also be kept
+:class:`~src.part6.models.product.Product` model. Names should also be kept
 unique within a store, and checking that a name is free should take O(1)
 instead of a scan over every product.
 
 A failed operation raises an exception and leaves the store unchanged.
 
-Iterating over a store yields its ``(product id, product)`` pairs,
-:meth:`ProductCrud.from_pairs` builds a store back from such pairs, and
-``len`` of a store is the number of products in it.
-
 The four operations should be decorated with
-:func:`~src.part7.decorators.collect_stats`, which counts their
+:func:`~src.part6.decorators.collect_stats`, which counts their
 successful calls and the failed ones. A failed call is one that raised
 ``ValueError`` or ``KeyError`` for create and update, and ``KeyError`` for
 read and delete. The counters should be filed under the
-:class:`~src.part7.enumerations.Command` member of the console command that
+:class:`~src.part6.enumerations.Command` member of the console command that
 runs the operation: ``CREATE``, ``READ``, ``UPDATE`` and ``DELETE``. They should
 be shared by every instance and live for the lifetime of the process.
 """
 
 from collections.abc import Callable, Iterable, Iterator
-from decimal import Decimal
-from typing import Any, Self
+from copy import deepcopy
+from typing import Any, ClassVar, Self
 
-from .decorators import Registry
+from .decorators import Registry, collect_stats
+from .enumerations import Command
 from .models.product import Product
+from .snowflake.snowflake_id import get_snowflake_id_generator
 
 
 class ProductCrud:
@@ -39,8 +37,7 @@ class ProductCrud:
     The call statistics of the operations are shared by every instance.
     """
 
-    # TODO: определите объекты, необходимые для хранения общих статистик,
-    # см. TASK.md
+    registry: ClassVar[Registry] = {}
 
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
         """Initialise an empty store.
@@ -50,10 +47,40 @@ class ProductCrud:
                 for a new product. It is expected to return an identifier that
                 the store does not use yet. When ``None``, a new generator
                 from
-                :func:`~src.part7.snowflake.get_snowflake_id_generator`
+                :func:`~src.part6.snowflake.get_snowflake_id_generator`
                 with the default settings is used.
         """
-        # TODO: реализуйте функцию
+        if id_generator is None:
+            id_generator = get_snowflake_id_generator()
+
+        self._id_generator: Callable[[], int] = id_generator
+        self._storage: dict[int, Product] = {}
+        self._set_names: set[str] = set()
+
+    def __iter__(self) -> Iterator[tuple[int, Product]]:
+        """Iterate over the stored products and their identifiers.
+
+        No copy is made: the iterator walks the store itself and yields the
+        stored products. If the number of products changes, the next step of
+        the iterator raises ``RuntimeError``. Iterating is not counted in the
+        call statistics.
+
+        Returns:
+            A new iterator over the ``(product id, product)`` pairs, in the
+            order the products were added.
+        """
+        yield from self._storage.items()
+
+    def __len__(self) -> int:
+        """Count the stored products.
+
+        An empty store has length zero, so it is false in a boolean context.
+        Counting is not counted in the call statistics.
+
+        Returns:
+            The number of products in the store.
+        """
+        return len(self._storage)
 
     @classmethod
     def from_pairs(cls, pairs: Iterable[tuple[int, Product]]) -> Self:
@@ -76,35 +103,18 @@ class ProductCrud:
             KeyError: If two pairs have the same id, or two products have the
                 same normalised name.
         """
-        # TODO: реализуйте функцию
-        return cls()
+        new_store = cls()
 
-    def __iter__(self) -> Iterator[tuple[int, Product]]:
-        """Iterate over the stored products and their identifiers.
+        for product_id, product in pairs:
+            if product_id in new_store._storage:
+                raise KeyError(f"product id {product_id} is already taken")
 
-        No copy is made: the iterator walks the store itself and yields the
-        stored products. If the number of products changes, the next step of
-        the iterator raises ``RuntimeError``. Iterating is not counted in the
-        call statistics.
+            new_store._check_name_is_free(product.name)
 
-        Returns:
-            A new iterator over the ``(product id, product)`` pairs, in the
-            order the products were added.
-        """
-        # TODO: реализуйте функцию
-        return iter(())
+            new_store._set_names.add(product.name)
+            new_store._storage[product_id] = product
 
-    def __len__(self) -> int:
-        """Count the stored products.
-
-        An empty store has length zero, so it is false in a boolean context.
-        Counting is not counted in the call statistics.
-
-        Returns:
-            The number of products in the store.
-        """
-        # TODO: реализуйте функцию
-        return 0
+        return new_store
 
     @property
     def command_name_to_stat(self) -> Registry:
@@ -115,16 +125,16 @@ class ProductCrud:
         changing the returned dictionary nor changing a record in it affects the
         statistics, and later calls do not show up in an earlier snapshot.
         """
-        # TODO: реализуйте функцию
-        return {}
+        return deepcopy(ProductCrud.registry)
 
+    @collect_stats(Command.CREATE, registry, (ValueError, KeyError))
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
 
         Args:
             fields: A dictionary with the ``name``, ``price`` and ``quantity``
                 keys describing the product, as accepted by
-                :meth:`~src.part7.models.product.Product.from_dict`. The
+                :meth:`~src.part6.models.product.Product.from_dict`. The
                 dictionary is not modified.
 
         Returns:
@@ -136,9 +146,18 @@ class ProductCrud:
             ValueError: If the product model rejects a value, or the id
                 generator raises it.
         """
-        # TODO: реализуйте функцию
-        return 0
+        new_product = Product.from_dict(fields)
 
+        self._check_name_is_free(new_product.name)
+
+        identifier = self._id_generator()
+
+        self._storage[identifier] = new_product
+        self._set_names.add(new_product.name)
+
+        return identifier
+
+    @collect_stats(Command.READ, registry, (KeyError,))
     def read_product(self, product_id: int) -> Product:
         """Return the product stored under ``product_id``.
 
@@ -153,9 +172,11 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
+        self._check_product_exists(product_id)
 
+        return self._storage[product_id]
+
+    @collect_stats(Command.UPDATE, registry, (ValueError, KeyError))
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
         """Change the fields of the product stored under ``product_id``.
 
@@ -166,7 +187,7 @@ class ProductCrud:
         Args:
             product_id: The identifier of the product to change.
             fields: A dictionary with the new values, as accepted by
-                :meth:`~src.part7.models.product.Product.get_merged_data`.
+                :meth:`~src.part6.models.product.Product.get_merged_data`.
                 The dictionary is not modified.
 
         Returns:
@@ -181,9 +202,22 @@ class ProductCrud:
         When either is raised, the product is left unchanged, including the
         fields whose new values are valid.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
+        self._check_product_exists(product_id)
 
+        old_product = self._storage[product_id]
+        new_product = old_product.get_merged_data(fields)
+
+        if new_product.name != old_product.name:
+            self._check_name_is_free(new_product.name)
+
+        self._set_names.discard(old_product.name)
+        self._set_names.add(new_product.name)
+
+        self._storage[product_id] = new_product
+
+        return new_product
+
+    @collect_stats(Command.DELETE, registry, (KeyError,))
     def delete_product(self, product_id: int) -> int:
         """Remove the product stored under ``product_id``.
 
@@ -196,5 +230,17 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return 0
+        self._check_product_exists(product_id)
+
+        product = self._storage.pop(product_id)
+        self._set_names.discard(product.name)
+
+        return product_id
+
+    def _check_product_exists(self, product_id: int) -> None:
+        if product_id not in self._storage:
+            raise KeyError(f"no product with id {product_id}")
+
+    def _check_name_is_free(self, name: str) -> None:
+        if name in self._set_names:
+            raise KeyError(f"product name '{name}' is already taken")
