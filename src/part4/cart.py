@@ -23,20 +23,20 @@ def add_to_cart(
     quantity: int,
 ) -> int | None:
    if product_id not in storage:
-       print(f"no product with id {product_id}")
-       return None
+        print(f"no product with id {product_id}")
+        return None
 
    product = storage[product_id]
-   if product[QUANTITY_KEY] < quantity:
-       print(
-           f"not enough stock for product {product_id}: "
-           f"{product[QUANTITY_KEY]} available, {quantity} requested"
-       )
-       return None
+    if product[QUANTITY_KEY] < quantity:
+        print(
+            f"not enough stock for product {product_id}: "
+            f"{product[QUANTITY_KEY]} available, {quantity} requested"
+        )
+        return None
 
-   product[QUANTITY_KEY] -= quantity
-   cart[product_id] = cart.get(product_id, 0) + quantity
-   return cart[product_id]
+    product[QUANTITY_KEY] -= quantity
+    cart[product_id] = cart.get(product_id, 0) + quantity
+    return cart[product_id]
 
 
 def remove_from_cart(
