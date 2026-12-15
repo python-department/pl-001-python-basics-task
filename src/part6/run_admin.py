@@ -41,19 +41,35 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from typing import Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
+from .table_render import TableRenderStr
 
 
 # TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+    help                                       show this message
+    exit                                       leave the console
+    show                                       print the whole store as a table
+    create <name...> <price> <quantity>        add a product, print its new id
+    read <id>                                  print the product with that id
+    update <id> <name...> <price> <quantity>   overwrite that product's fields
+    delete <id>                                remove the product with that id
+    stats                                      print call statistics of the CRUD commands
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -81,7 +97,54 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
             number, or is too large for the product model to round.
     """
     # TODO: реализуйте функцию
-    return False
+    words = line.split()
+
+    if not words:
+        print(f"{line!r} is not a command")
+        return True
+
+    command = words[0]
+    args = words[1:]
+
+    if command == Command.HELP and len(args) == 0:
+        print(HELP_TEXT)
+    elif command == Command.EXIT and len(args) == 0:
+        return False
+    elif command == Command.SHOW and len(args) == 0:
+        print(
+            TableRenderStr.render_table(
+                product_crud.id_to_product, TABLE_HEADERS_PRODUCT
+            )
+        )
+    elif command == Command.STATS and len(args) == 0:
+        print(
+            TableRenderStr.render_table(
+                product_crud.command_name_to_stat, TABLE_HEADERS_STATS
+            )
+        )
+    elif command == Command.CREATE and len(args) >= 3:
+        price = Decimal(args[-2])
+        quantity = int(args[-1])
+        name = " ".join(args[:-2])
+        fields = {NAME_KEY: name, PRICE_KEY: price, QUANTITY_KEY: quantity}
+        print(product_crud.create_product(fields))
+    elif command == Command.READ and len(args) == 1:
+        print(product_crud.read_product(int(args[0])))
+    elif command == Command.UPDATE and len(args) >= 4:
+        product_id = int(args[0])
+        price = Decimal(args[-2])
+        quantity = int(args[-1])
+        name = " ".join(args[1:-2])
+        fields = {NAME_KEY: name, PRICE_KEY: price, QUANTITY_KEY: quantity}
+        print(product_crud.update_product(product_id, fields))
+    elif command == Command.DELETE and len(args) == 1:
+        print(product_crud.delete_product(int(args[0])))
+    elif command in Command:
+        print(f"{line!r} names a command but its arguments are invalid")
+    else:
+        print(f"{line!r} is not a command")
+
+    return True
 
 
 def main() -> None:
