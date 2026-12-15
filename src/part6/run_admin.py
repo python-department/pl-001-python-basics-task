@@ -41,19 +41,35 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from typing import Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
+from .table_render import TableRenderStr
 
 
 # TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -80,8 +96,61 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+    parts = line.split()
+
+    match parts:
+        case [Command.HELP]:
+            print(HELP_TEXT)
+        case [Command.EXIT]:
+            return False
+        case [Command.SHOW]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.id_to_product, TABLE_HEADERS_PRODUCT
+                )
+            )
+
+        case [Command.STATS]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat, TABLE_HEADERS_STATS
+                )
+            )
+
+        case [Command.CREATE, *name, price, quantity] if name:
+            fields = {
+                NAME_KEY: " ".join(name),
+                PRICE_KEY: Decimal(price),
+                QUANTITY_KEY: int(quantity),
+            }
+            product_id = product_crud.create_product(fields)
+            print(product_id)
+        case [Command.READ, product_id]:
+            product = product_crud.read_product(int(product_id))
+            print(product)
+        case [Command.UPDATE, product_id, *name, price, quantity]:
+            if name:
+                product_id_changed = int(product_id)
+                fields = {
+                    NAME_KEY: " ".join(name),
+                    PRICE_KEY: Decimal(price),
+                    QUANTITY_KEY: int(quantity),
+                }
+                updated_product = product_crud.update_product(
+                    product_id_changed, fields
+                )
+                print(updated_product)
+        case [Command.DELETE, product_id]:
+            deleted_product = product_crud.delete_product(int(product_id))
+            print(deleted_product)
+        case _:
+            if parts and parts[0] in Command:
+                print(f"{line!r} names a command but its arguments are invalid")
+            else:
+                print(f"{line!r} is not a command")
+            return True
+
+    return True
 
 
 def main() -> None:

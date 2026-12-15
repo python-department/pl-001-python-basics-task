@@ -30,13 +30,29 @@ class CellRepresentable(Protocol):
         ...
 
 
+def _format_row(cells: Sequence[str], widths: Sequence[int], delimiter: str) -> str:
+    parts = []
+    for i in range(len(cells)):
+        spaces = widths[i] - len(cells[i])
+        parts.append(cells[i] + " " * spaces)
+
+    middle = " " + delimiter + " "
+    return delimiter + " " + middle.join(parts) + " " + delimiter
+
+
+def _format_separator(widths: Sequence[int], delimiter: str) -> str:
+    parts = []
+    for width in widths:
+        parts.append("-" * (width + 2))
+    return delimiter + delimiter.join(parts) + delimiter
+
+
 class TableRenderStr:
     """Renderer of a mapping as a string table with data-sized columns."""
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +80,36 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        header_cell = []
+        for header in headers:
+            header_cell.append(str(header))
+        header_count = len(header_cell)
+
+        rows = []
+
+        for id_of_cell, item in data.items():
+            cells = [
+                str(cell) for cell in item.get_cell_representation(str(id_of_cell))
+            ]
+
+            if len(cells) != header_count:
+                raise ValueError
+            rows.append(cells)
+
+        widths = []
+        for header in header_cell:
+            widths.append(len(header))
+
+        for row in rows:
+            for i in range(len(row)):
+                widths[i] = max(widths[i], len(row[i]))
+
+        delimiter = cls.COLUMN_DELIMITER
+        line = []
+        line.append(_format_row(header_cell, widths, delimiter))
+        line.append(_format_separator(widths, delimiter))
+
+        for row in rows:
+            line.append(_format_row(row, widths, delimiter))
+
+        return "\n".join(line)
