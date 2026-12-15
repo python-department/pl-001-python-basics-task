@@ -55,8 +55,7 @@ def _render_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
     widths = [len(header) for header in headers]
     for row in rows:
         for i, cell in enumerate(row):
-            if len(cell) > widths[i]:
-                widths[i] = len(cell)
+            widths[i] = max(widths[i], len(cell))
 
     def render_row(cells: Sequence[str]) -> str:
         parts = [cell.ljust(width) for cell, width in zip(cells, widths)]
