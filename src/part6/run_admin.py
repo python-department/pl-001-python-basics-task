@@ -41,47 +41,100 @@ refuses -- the console prints that the command led to an error, followed by
 the text of the exception. In all these cases the store is left unchanged.
 """
 
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from typing import Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
+from .table_render import TableRenderStr
 
 
-# TODO: задайте приглашение и текст справки, см. TASK.md
+PROMPT: Final[str] = "admin> "
 
-# Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
 
-# Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting.
+"""
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
-    """Parse one console line and carry out the command it names.
+    match line.split():
+        case [Command.HELP]:
+            print(HELP_TEXT)
 
-    Args:
-        product_crud: The product store shared across the session; changed
-            by the ``create``, ``update`` and ``delete`` commands.
-        line: One line of console input, already stripped of surrounding
-            whitespace.
+        case [Command.EXIT]:
+            return False
 
-    Returns:
-        ``True`` to keep the read-eval-print loop running, or ``False``
-        once the ``exit`` command has been seen. A line that is not a
-        known command, or that has the wrong number of arguments for its
-        command, prints a notice and still returns ``True``.
+        case [Command.SHOW]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.id_to_product, TABLE_HEADERS_PRODUCT
+                )
+            )
 
-    Raises:
-        KeyError: If the store has no product with the given id, or the
-            name is already taken.
-        ValueError: If the id or quantity argument is not a base-10 integer,
-            the product model rejects a value, or no identifier can be
-            issued for a new product.
-        decimal.InvalidOperation: If the price argument is not a decimal
-            number, or is too large for the product model to round.
-    """
-    # TODO: реализуйте функцию
-    return False
+        case [Command.STATS]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat, TABLE_HEADERS_STATS
+                )
+            )
+
+        case [Command.CREATE, *name, price, quantity]:
+            if not name:
+                print(f"{line!r} names a command but its arguments are invalid")
+                return True
+            print(
+                product_crud.create_product(
+                    {
+                        NAME_KEY: " ".join(name),
+                        PRICE_KEY: Decimal(price),
+                        QUANTITY_KEY: int(quantity),
+                    }
+                )
+            )
+
+        case [Command.READ, id]:
+            print(str(product_crud.read_product(int(id))))
+
+        case [Command.UPDATE, id, *name, price, quantity]:
+            if not name:
+                print(f"{line!r} names a command but its arguments are invalid")
+                return True
+            print(
+                str(
+                    product_crud.update_product(
+                        int(id),
+                        {
+                            NAME_KEY: " ".join(name),
+                            PRICE_KEY: Decimal(price),
+                            QUANTITY_KEY: int(quantity),
+                        },
+                    )
+                )
+            )
+
+        case [Command.DELETE, id]:
+            print(product_crud.delete_product(int(id)))
+
+        case [cmd, *_] if cmd in Command:
+            print(f"{line!r} names a command but its arguments are invalid")
+
+        case _:
+            print(f"{line!r} is not a command")
+
+    return True
 
 
 def main() -> None:
