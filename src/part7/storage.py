@@ -13,11 +13,18 @@ JSON object keys are always strings, so the ids are written as strings and
 converted back to ``int`` on loading.
 """
 
+import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Final
 
 from .models.product import Product
+
+
+JSON_INDENT: Final[int] = 4
+TEMP_FILE_SUFFIX: Final[str] = ".tmp"
+FILE_ENCODING: Final[str] = "utf-8"
 
 
 class FileStorage:
@@ -31,7 +38,7 @@ class FileStorage:
         Args:
             path: The path to the JSON file that keeps the data.
         """
-        # TODO: реализуйте функцию
+        self._path = Path(path)
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -53,8 +60,16 @@ class FileStorage:
                 a value.
             decimal.InvalidOperation: If a price string is not a number.
         """
-        # TODO: реализуйте функцию
-        yield from ()
+        try:
+            text = self._path.read_text(encoding=FILE_ENCODING)
+        except FileNotFoundError:
+            return
+
+        if not text.strip():
+            return
+
+        for product_id, fields in json.loads(text).items():
+            yield int(product_id), Product.from_dict(fields, json=True)
 
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         """Replace the contents of the file with the given products.
@@ -71,7 +86,23 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        # TODO: реализуйте функцию
+        id_to_fields = {
+            str(product_id): product.to_dict(json=True) for product_id, product in pairs
+        }
+        text = json.dumps(id_to_fields, indent=JSON_INDENT)
+
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = self._path.with_name(f"{self._path.name}{TEMP_FILE_SUFFIX}")
+
+        try:
+            # Кстати очень повезло, что у меня в инженерном практикуме по плюсам
+            # Тоже было сохранение и json файлы
+            # Поэтому я уже знаю что надо через временный путь делать
+            # Тут идея буквально как в инж праке
+            temp_path.write_text(text, encoding=FILE_ENCODING)
+            temp_path.replace(self._path)
+        finally:
+            temp_path.unlink(missing_ok=True)
 
     @contextmanager
     def autosave(
@@ -98,5 +129,7 @@ class FileStorage:
         Raises:
             OSError: If the file cannot be written.
         """
-        # TODO: реализуйте функцию
-        yield
+        try:
+            yield
+        finally:
+            self.save(pairs)
