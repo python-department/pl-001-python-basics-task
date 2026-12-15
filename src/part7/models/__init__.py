@@ -8,13 +8,8 @@ The package re-exports the models of its modules:
   single function.
 """
 
-from typing import Final
-
 from .product import Product
 from .stats import CallStat
 
 
-__all__: Final[list[str]] = [
-    "CallStat",
-    "Product",
-]
+__all__ = ["CallStat", "Product"]
