@@ -27,7 +27,7 @@ be shared by every instance and live for the lifetime of the process.
 
 from collections.abc import Callable, Iterable, Iterator
 from copy import deepcopy
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
@@ -36,7 +36,7 @@ from .snowflake.snowflake_id import get_snowflake_id_generator
 
 
 class ProductCrud:
-    command_stats: Registry = {}
+    command_stats: ClassVar[Registry] = {}
 
     def __init__(
         self,
