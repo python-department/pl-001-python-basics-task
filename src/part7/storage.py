@@ -13,11 +13,17 @@ JSON object keys are always strings, so the ids are written as strings and
 converted back to ``int`` on loading.
 """
 
+import json
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Final
 
 from .models.product import Product
+
+
+JSON_INDENT: Final[int] = 4
 
 
 class FileStorage:
@@ -32,6 +38,7 @@ class FileStorage:
             path: The path to the JSON file that keeps the data.
         """
         # TODO: реализуйте функцию
+        self._path = Path(path)
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -54,7 +61,16 @@ class FileStorage:
             decimal.InvalidOperation: If a price string is not a number.
         """
         # TODO: реализуйте функцию
-        yield from ()
+        try:
+            content = self._path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return
+
+        if not content.strip():
+            return
+
+        for product_id, fields in json.loads(content).items():
+            yield int(product_id), Product.from_dict(fields, json=True)
 
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         """Replace the contents of the file with the given products.
@@ -72,6 +88,23 @@ class FileStorage:
                 written.
         """
         # TODO: реализуйте функцию
+        data = {}
+
+        for product_id, product in pairs:
+            data[str(product_id)] = product.to_dict(json=True)
+
+        content = json.dumps(
+            data, indent=JSON_INDENT, ensure_ascii=False, allow_nan=False
+        )
+
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=self._path.parent, delete_on_close=False
+        ) as temporary:
+            temporary.write(content)
+            temporary.close()
+            Path(temporary.name).replace(self._path)
 
     @contextmanager
     def autosave(
@@ -99,4 +132,7 @@ class FileStorage:
             OSError: If the file cannot be written.
         """
         # TODO: реализуйте функцию
-        yield
+        try:
+            yield
+        finally:
+            self.save(pairs)
