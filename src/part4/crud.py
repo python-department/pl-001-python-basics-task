@@ -52,7 +52,6 @@ def create_product(
         print(f"product name '{name}' is already taken")
         return None
 
-
     product_id = generate_product_id()
     storage[product_id] = {
         NAME_KEY: name,
@@ -68,7 +67,7 @@ def read_product(storage: dict[str, Product], product_id: str) -> Product | None
         print(f"no product with id {product_id}")
         return None
     return storage[product_id]
-    
+
 
 def update_product(
     storage: dict[str, Product],
