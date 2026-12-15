@@ -35,8 +35,21 @@ class TableRenderStr:
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
+
+    @classmethod
+    def _render_row(cls, row: Sequence[str], widths: Sequence[int]) -> str:
+        line = cls.COLUMN_DELIMITER
+        for i, cell in enumerate(row):
+            line += " " + cell.ljust(widths[i]) + " " + cls.COLUMN_DELIMITER
+        return line
+
+    @classmethod
+    def _void_line(cls, widths: Sequence[int]) -> str:
+        line = cls.COLUMN_DELIMITER
+        for width in widths:
+            line += "-" * (width + 2) + cls.COLUMN_DELIMITER
+        return line
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +77,19 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+        rows = []
+        for key, value in data:
+            rows.append(value.get_cell_representation(str(key)))
+        widths = [len(header) for header in headers]
+        for row in rows:
+            if len(row) != len(headers):
+                raise ValueError
+            for i, cell in enumerate(row):
+                widths[i] = max(widths[i], len(cell))
+        line = ""
+        line += cls._render_row(headers, widths) + "\n"
+        line += cls._void_line(widths) + "\n"
+        for row in rows:
+            line += cls._render_row(row, widths) + "\n"
+        return line.rstrip("\n")
+
