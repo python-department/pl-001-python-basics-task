@@ -103,7 +103,15 @@ def run_command(
         case "delete" if len(parts) == 2:
             print_result(delete_product(storage, product_names, parts[1]))
         case _:
-            if command in ("help", "exit", "show", "create", "read", "update", "delete"):
+            if command in (
+                "help",
+                "exit",
+                "show",
+                "create",
+                "read",
+                "update",
+                "delete",
+            ):
                 print(f"{line!r} names a command but its arguments are invalid")
             else:
                 print(f"{line!r} is not a command")
