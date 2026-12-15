@@ -20,7 +20,12 @@ class CallStat:
         Raises:
             ValueError: If either value is negative.
         """
-        # TODO: реализуйте функцию
+        self.amount_fail = amount_fail
+        self.amount_success = amount_success
+
+    def __is_amount_natural(self, value: int) -> None:
+        if value < 0:
+            raise ValueError(f"A counter cannot have a negative value, got {value}")
 
     @property
     def amount_fail(self) -> int:
@@ -30,13 +35,13 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_fail
 
     @amount_fail.setter
     def amount_fail(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        self.__is_amount_natural(value)
+
+        self._amount_fail = value
 
     @property
     def amount_success(self) -> int:
@@ -46,13 +51,13 @@ class CallStat:
             ValueError: On assignment of a negative value; the counter keeps
                 its previous value.
         """
-        # TODO: реализуйте функцию
-        return 0
+        return self._amount_success
 
     @amount_success.setter
     def amount_success(self, value: int) -> None:
-        # TODO: реализуйте функцию
-        pass
+        self.__is_amount_natural(value)
+
+        self._amount_success = value
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one statistics row, left to right.
@@ -67,5 +72,12 @@ class CallStat:
             fractional digits and a ``%`` sign, for example ``66.67%``. A
             function that was never called has the rate ``0.00%``.
         """
-        # TODO: реализуйте функцию
-        return []
+        total_calls = self.amount_success + self.amount_fail
+        success_rate = self.amount_success / total_calls if total_calls else 0.0
+
+        return [
+            str(cell_id),
+            str(self.amount_success),
+            str(self.amount_fail),
+            f"{success_rate:.2%}",
+        ]
