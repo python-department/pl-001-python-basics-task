@@ -13,6 +13,7 @@ class Command(StrEnum):
     HELP = "help"
     EXIT = "exit"
     SHOW = "show"
+    COUNT = "count"
     CREATE = "create"
     READ = "read"
     UPDATE = "update"
