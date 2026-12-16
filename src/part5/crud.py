@@ -38,17 +38,32 @@ are shared by every store.
 from collections.abc import Callable
 from typing import Any, Final
 
-from .decorators import Registry
-from .storage import Product
+from .decorators import Registry, collect_stats
+from .snowflake import get_snowflake_id_generator
+from .storage import (
+    NAME_KEY,
+    PRICE_KEY,
+    QUANTITY_KEY,
+    Product,
+)
+from .utils import (
+    check_name,
+    in_storage,
+    is_name_available,
+    normalize_price,
+    normalize_product_name,
+)
 
 
 STATS_REGISTRY: Final[Registry] = {}
 
 # TODO: задайте ключи операций в реестре, см. TASK.md
-CREATE_KEY: Final[str] = ""
-READ_KEY: Final[str] = ""
-UPDATE_KEY: Final[str] = ""
-DELETE_KEY: Final[str] = ""
+CREATE_KEY: Final[str] = "create"
+READ_KEY: Final[str] = "read"
+UPDATE_KEY: Final[str] = "update"
+DELETE_KEY: Final[str] = "delete"
+
+shared_generator = get_snowflake_id_generator()
 
 # TODO: при необходимости заведите здесь общий генератор Snowflake-идентификаторов
 # для generate_snowflake_id (см. TASK.md)
@@ -65,11 +80,12 @@ def generate_snowflake_id() -> int | None:
         :func:`~src.part5.snowflake.get_snowflake_id_generator` for the
         cases.
     """
-    # TODO: реализуйте функцию
-    return 0
+    if shared_generator is not None:
+        return shared_generator()
+    return None
 
 
-# TODO: оберните операцию декоратором collect_stats
+@collect_stats(CREATE_KEY, STATS_REGISTRY)
 def create_product(
     storage: dict[int, Product],
     product_names: set[str],
@@ -104,11 +120,26 @@ def create_product(
         ``product_names`` are left unchanged and an explanatory message is
         printed (for the last case, by ``generate_id`` itself).
     """
-    # TODO: реализуйте функцию
-    return 0
+    name = normalize_product_name(fields[NAME_KEY])
+    if not check_name(name):
+        return None
+    if not is_name_available(name, product_names):
+        return None
+    product_id = generate_id()
+    if product_id is None:
+        return None
+
+    price = normalize_price(fields[PRICE_KEY])
+    quantity = fields[QUANTITY_KEY]
+
+    storage[product_id] = {NAME_KEY: name, PRICE_KEY: price, QUANTITY_KEY: quantity}
+    product_names.add(name)
+
+    return product_id
 
 
 # TODO: оберните операцию декоратором collect_stats
+@collect_stats(READ_KEY, STATS_REGISTRY)
 def read_product(storage: dict[int, Product], product_id: int) -> Product | None:
     """Return the product stored under ``product_id``.
 
@@ -120,11 +151,13 @@ def read_product(storage: dict[int, Product], product_id: int) -> Product | None
         The matching product record, or ``None`` when no product carries
         that identifier (a message is printed in that case).
     """
-    # TODO: реализуйте функцию (используйте своё решение части 4)
-    return {}
+    if not in_storage(product_id, storage):
+        return None
+    return storage[product_id]
 
 
 # TODO: оберните операцию декоратором collect_stats
+@collect_stats(UPDATE_KEY, STATS_REGISTRY)
 def update_product(
     storage: dict[int, Product],
     product_names: set[str],
@@ -162,11 +195,36 @@ def update_product(
         and an explanatory message is printed. Renaming a product to its
         own current name is allowed.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 4)
-    return {}
+    if not in_storage(product_id, storage):
+        return None
+
+    product = storage[product_id]
+
+    if NAME_KEY in fields:
+        new_name = normalize_product_name(fields[NAME_KEY])
+        if not check_name(new_name):
+            return None
+        old_name = product[NAME_KEY]
+        if new_name != old_name:
+            if not is_name_available(new_name, product_names):
+                return None
+            product_names.remove(old_name)
+            product_names.add(new_name)
+        fields[NAME_KEY] = new_name
+        product[NAME_KEY] = new_name
+
+    if PRICE_KEY in fields:
+        normalized_price = normalize_price(fields[PRICE_KEY])
+        fields[PRICE_KEY] = normalized_price
+        product[PRICE_KEY] = normalized_price
+
+    if QUANTITY_KEY in fields:
+        product[QUANTITY_KEY] = fields[QUANTITY_KEY]
+    return product
 
 
 # TODO: оберните операцию декоратором collect_stats
+@collect_stats(DELETE_KEY, STATS_REGISTRY)
 def delete_product(
     storage: dict[int, Product],
     product_names: set[str],
@@ -187,5 +245,11 @@ def delete_product(
         product carried that identifier (``storage`` and ``product_names``
         are left unchanged and a message is printed).
     """
-    # TODO: реализуйте функцию (используйте своё решение части 4)
-    return 0
+    if not in_storage(product_id, storage):
+        return None
+
+    name = storage[product_id][NAME_KEY]
+    del storage[product_id]
+    product_names.remove(name)
+
+    return product_id
