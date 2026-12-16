@@ -21,12 +21,17 @@ runs the operation: ``CREATE``, ``READ``, ``UPDATE`` and ``DELETE``. They should
 be shared by every instance and live for the lifetime of the process.
 """
 
+import copy
 from collections.abc import Callable
-from decimal import Decimal
 from typing import Any
 
-from .decorators import Registry
+from .decorators import Registry, collect_stats
+from .enumerations import Command
 from .models.product import Product
+from .snowflake import get_snowflake_id_generator
+
+
+_STATS_REGISTRY: Registry = {}
 
 
 class ProductCrud:
@@ -49,7 +54,13 @@ class ProductCrud:
                 :func:`~src.part6.snowflake.get_snowflake_id_generator`
                 with the default settings is used.
         """
-        # TODO: реализуйте функцию
+        self._store: dict[int, Product] = {}
+        self._names: set[str] = set()
+        self._id_generator: Callable[[], int]
+        if id_generator is None:
+            self._id_generator = get_snowflake_id_generator()
+        else:
+            self._id_generator = id_generator
 
     @property
     def id_to_product(self) -> dict[int, Product]:
@@ -60,8 +71,7 @@ class ProductCrud:
         operations on the store do not show up in an earlier snapshot. Reading
         it is not counted in the call statistics.
         """
-        # TODO: реализуйте функцию
-        return {}
+        return copy.deepcopy(self._store)
 
     @property
     def command_name_to_stat(self) -> Registry:
@@ -72,9 +82,9 @@ class ProductCrud:
         changing the returned dictionary nor changing a record in it affects the
         statistics, and later calls do not show up in an earlier snapshot.
         """
-        # TODO: реализуйте функцию
-        return {}
+        return copy.deepcopy(_STATS_REGISTRY)
 
+    @collect_stats(Command.CREATE, _STATS_REGISTRY, (ValueError, KeyError))
     def create_product(self, fields: dict[str, Any]) -> int:
         """Add a new product to the store and return its identifier.
 
@@ -93,9 +103,18 @@ class ProductCrud:
             ValueError: If the product model rejects a value, or the id
                 generator raises it.
         """
-        # TODO: реализуйте функцию
-        return 0
+        product = Product.from_dict(fields)
+        if product.name in self._names:
+            raise KeyError(f"product name '{product.name}' is already taken")
 
+        new_id = self._id_generator()
+
+        self._store[new_id] = product
+        self._names.add(product.name)
+
+        return new_id
+
+    @collect_stats(Command.READ, _STATS_REGISTRY, (KeyError,))
     def read_product(self, product_id: int) -> Product:
         """Return the product stored under ``product_id``.
 
@@ -110,9 +129,12 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
+        if product_id not in self._store:
+            raise KeyError(f"no product with id {product_id}")
 
+        return self._store[product_id]
+
+    @collect_stats(Command.UPDATE, _STATS_REGISTRY, (ValueError, KeyError))
     def update_product(self, product_id: int, fields: dict[str, Any]) -> Product:
         """Change the fields of the product stored under ``product_id``.
 
@@ -138,9 +160,24 @@ class ProductCrud:
         When either is raised, the product is left unchanged, including the
         fields whose new values are valid.
         """
-        # TODO: реализуйте функцию
-        return Product("", Decimal(0), 0)
+        if product_id not in self._store:
+            raise KeyError(f"no product with id {product_id}")
 
+        old_product = self._store[product_id]
+
+        new_product = old_product.get_merged_data(fields)
+
+        if new_product.name != old_product.name and new_product.name in self._names:
+            raise KeyError(f"product name '{new_product.name}' is already taken")
+
+        self._store[product_id] = new_product
+        if new_product.name != old_product.name:
+            self._names.remove(old_product.name)
+            self._names.add(new_product.name)
+
+        return new_product
+
+    @collect_stats(Command.DELETE, _STATS_REGISTRY, (KeyError,))
     def delete_product(self, product_id: int) -> int:
         """Remove the product stored under ``product_id``.
 
@@ -153,5 +190,10 @@ class ProductCrud:
         Raises:
             KeyError: If no product has that identifier.
         """
-        # TODO: реализуйте функцию
-        return 0
+        if product_id not in self._store:
+            raise KeyError(f"no product with id {product_id}")
+
+        product = self._store.pop(product_id)
+        self._names.remove(product.name)
+
+        return product_id

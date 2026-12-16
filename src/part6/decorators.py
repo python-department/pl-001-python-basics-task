@@ -12,6 +12,7 @@ a success, whatever the returned value is, ``None`` included.
 """
 
 from collections.abc import Callable
+from functools import wraps
 
 from .models.stats import CallStat
 
@@ -56,6 +57,21 @@ def collect_stats[**P, R](
         ``KeyError`` if ``key`` is already in ``registry``; the existing
         record is left untouched.
     """
+    if key in registry:
+        raise KeyError(f"stats key {key!r} is already registered")
+    registry[key] = CallStat()
 
-    # TODO: реализуйте декоратор
-    return lambda function: function
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
+        @wraps(func)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            try:
+                result = func(*args, **kwargs)
+                registry[key].amount_success += 1
+                return result
+            except exceptions_allowed:
+                registry[key].amount_fail += 1
+                raise
+
+        return wrapper
+
+    return decorator

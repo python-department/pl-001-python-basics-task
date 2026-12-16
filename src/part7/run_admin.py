@@ -48,21 +48,51 @@ the text of the exception. In all these cases the store is left unchanged.
 """
 
 from argparse import ArgumentParser
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .storage import FileStorage
+from .table_render import TableRenderStr
 
 
 # TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
+
+TABUL: Final[int] = 45
+INDENT: Final[str] = "  "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = (
+    "Available commands:\n"
+    + (INDENT + "help").ljust(TABUL)
+    + "show this message\n"
+    + (INDENT + "exit").ljust(TABUL)
+    + "leave the console\n"
+    + (INDENT + "show").ljust(TABUL)
+    + "print the whole store as a table\n"
+    + (INDENT + "create <name...> <price> <quantity>").ljust(TABUL)
+    + "add a product, print its new id\n"
+    + (INDENT + "read <id>").ljust(TABUL)
+    + "print the product with that id\n"
+    + (INDENT + "update <id> <name...> <price> <quantity>").ljust(TABUL)
+    + "overwrite that product's fields\n"
+    + (INDENT + "delete <id>").ljust(TABUL)
+    + "remove the product with that id\n"
+    + (INDENT + "stats").ljust(TABUL)
+    + "print call statistics of the CRUD commands\n"
+    + (INDENT + "count").ljust(TABUL)
+    + "print the number of products in the store\n"
+    + "\n"
+    + "For create and update the price and quantity are the last two words of the\n"
+    + "line; everything before them is the product name, so it may contain spaces\n"
+    + '(for example "Gibson SG Junior") and needs no quoting.'
+)
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -89,8 +119,73 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+
+    line_array = line.split()
+
+    match line_array:
+        case ["exit"]:
+            return False
+        case ["help"]:
+            print(HELP_TEXT)
+            return True
+        case ["show"]:
+            print(TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT))
+            return True
+        case ["stats"]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat.items(), TABLE_HEADERS_STATS
+                )
+            )
+            return True
+        case ["create", *name, price_str, quantity_str] if name:
+            name_ = " ".join(name)
+            price = Decimal(price_str)
+            quantity = int(quantity_str)
+            fields = {NAME_KEY: name_, PRICE_KEY: price, QUANTITY_KEY: quantity}
+
+            print(product_crud.create_product(fields))
+            return True
+
+        case ["read", product_id_str]:
+            product_id = int(product_id_str)
+            print(product_crud.read_product(product_id))
+            return True
+
+        case ["update", product_id_str, *name, price_str, quantity_str] if name:
+            product_id = int(product_id_str)
+            name_ = " ".join(name)
+            price = Decimal(price_str)
+            quantity = int(quantity_str)
+            fields = {NAME_KEY: name_, PRICE_KEY: price, QUANTITY_KEY: quantity}
+
+            print(product_crud.update_product(product_id, fields))
+            return True
+
+        case ["delete", product_id_str]:
+            product_id = int(product_id_str)
+            print(product_crud.delete_product(product_id))
+            return True
+        case ["count"]:
+            print(len(product_crud))
+            return True
+        case _:
+            known_commands = {
+                "help",
+                "exit",
+                "show",
+                "create",
+                "read",
+                "update",
+                "delete",
+                "stats",
+                "count",
+            }
+            if line_array and line_array[0] in known_commands:
+                print(f"{line!r} names a command but its arguments are invalid")
+            else:
+                print(f"{line!r} is not a command")
+            return True
 
 
 def _parse_storage_path() -> Path:
