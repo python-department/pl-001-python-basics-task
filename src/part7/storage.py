@@ -15,7 +15,9 @@ converted back to ``int`` on loading.
 
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
+from json import dumps, loads
 from pathlib import Path
+from typing import Any
 
 from .models.product import Product
 
@@ -31,7 +33,7 @@ class FileStorage:
         Args:
             path: The path to the JSON file that keeps the data.
         """
-        # TODO: реализуйте функцию
+        self._path = Path(path)
 
     def load(self) -> Generator[tuple[int, Product], None, None]:
         """Generate the products kept in the file and their identifiers.
@@ -53,8 +55,15 @@ class FileStorage:
                 a value.
             decimal.InvalidOperation: If a price string is not a number.
         """
-        # TODO: реализуйте функцию
-        yield from ()
+        try:
+            text = self._path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return
+        if not text.strip():
+            return
+        data = loads(text)
+        for raw_id, fields in data.items():
+            yield int(raw_id), Product.from_dict(fields, json=True)
 
     def save(self, pairs: Iterable[tuple[int, Product]]) -> None:
         """Replace the contents of the file with the given products.
@@ -71,7 +80,12 @@ class FileStorage:
             OSError: If a directory cannot be created or the file cannot be
                 written.
         """
-        # TODO: реализуйте функцию
+        data: dict[str, dict[str, Any]] = {}
+        for product_id, product in pairs:
+            data[str(product_id)] = product.to_dict(json=True)
+        text = dumps(data, indent=4)
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._path.write_text(text, encoding="utf-8")
 
     @contextmanager
     def autosave(
@@ -98,5 +112,7 @@ class FileStorage:
         Raises:
             OSError: If the file cannot be written.
         """
-        # TODO: реализуйте функцию
-        yield
+        try:
+            yield
+        finally:
+            self.save(pairs)

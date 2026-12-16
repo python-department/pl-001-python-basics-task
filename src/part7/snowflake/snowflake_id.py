@@ -15,10 +15,16 @@ Each packed field can be read back on its own with :func:`decode_timestamp_ms`,
 """
 
 from collections.abc import Callable
+from time import time
 
 from .constants import (
     EPOCH_MS_DEFAULT,
+    NODE_ID_BITS,
     NODE_ID_DEFAULT,
+    NODE_ID_MAX,
+    SEQUENCE_ID_BITS,
+    SEQUENCE_ID_MAX,
+    TIMESTAMP_MS_MAX,
 )
 
 
@@ -32,8 +38,7 @@ def read_current_millis(epoch_ms: int) -> int:
         The count of whole milliseconds between ``epoch_ms`` and now. Negative
         if ``epoch_ms`` lies in the future.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return int(time() * 1000) - epoch_ms
 
 
 def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> int:
@@ -48,8 +53,7 @@ def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> 
         The absolute Unix time in milliseconds at which the identifier was
         generated.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return epoch_ms + (snowflake_id >> (NODE_ID_BITS + SEQUENCE_ID_BITS))
 
 
 def decode_node_id(snowflake_id: int) -> int:
@@ -63,8 +67,7 @@ def decode_node_id(snowflake_id: int) -> int:
         The node identifier packed into ``snowflake_id``, in the range
         ``[0, NODE_ID_MAX]``.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return (snowflake_id >> SEQUENCE_ID_BITS) & (NODE_ID_MAX)
 
 
 def decode_sequence_id(snowflake_id: int) -> int:
@@ -78,8 +81,7 @@ def decode_sequence_id(snowflake_id: int) -> int:
         The per-millisecond sequence counter packed into ``snowflake_id``, in
         the range ``[0, SEQUENCE_ID_MAX]``.
     """
-    # TODO: реализуйте функцию (используйте своё решение части 6)
-    return 0
+    return snowflake_id & SEQUENCE_ID_MAX
 
 
 def get_snowflake_id_generator(
@@ -111,5 +113,38 @@ def get_snowflake_id_generator(
         ValueError: If ``node_id`` is outside ``[0, NODE_ID_MAX]`` or
             ``epoch_ms`` lies in the future.
     """
-    # TODO: реализуйте функцию
-    return lambda: 0
+    if not (0 <= node_id <= NODE_ID_MAX):
+        raise ValueError(f"node_id must be in [0, {NODE_ID_MAX}], got {node_id}")
+
+    if epoch_ms > read_current_millis(0):
+        raise ValueError(f"epoch_ms must not be in the future, got {epoch_ms}")
+
+    last_timestamp: int = -1
+    sequence_id: int = 0
+
+    def generator() -> int:
+        nonlocal last_timestamp, sequence_id
+
+        elapsed = read_current_millis(epoch_ms)
+
+        if elapsed == last_timestamp:
+            sequence_id += 1
+        else:
+            last_timestamp = elapsed
+            sequence_id = 0
+
+        if sequence_id > SEQUENCE_ID_MAX:
+            raise ValueError(
+                f"sequence_id must be in [0, {SEQUENCE_ID_MAX}], got {sequence_id}"
+            )
+
+        if elapsed > TIMESTAMP_MS_MAX:
+            raise ValueError(f"timestamp {elapsed} ms overflows {TIMESTAMP_MS_MAX} ms")
+
+        return (
+            (elapsed << (NODE_ID_BITS + SEQUENCE_ID_BITS))
+            | (node_id << SEQUENCE_ID_BITS)
+            | sequence_id
+        )
+
+    return generator

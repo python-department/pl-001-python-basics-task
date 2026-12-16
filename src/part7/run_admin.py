@@ -48,21 +48,38 @@ the text of the exception. In all these cases the store is left unchanged.
 """
 
 from argparse import ArgumentParser
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .storage import FileStorage
+from .table_render import TableRenderStr
 
-
-# TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """\
+Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+  count                                      print the number of products in the store
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting.\
+"""
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -89,8 +106,93 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+    words = line.split()
+
+    if not words:
+        print(f"{line!r} is not a command")
+        return True
+
+    command = words[0]
+
+    match command:
+        case "help" if len(words) == 1:
+            print(HELP_TEXT)
+            return True
+
+        case "exit" if len(words) == 1:
+            return False
+
+        case "show" if len(words) == 1:
+            print(
+                TableRenderStr.render_table(
+                    product_crud,
+                    TABLE_HEADERS_PRODUCT,
+                )
+            )
+            return True
+
+        case "stats" if len(words) == 1:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat.items(),
+                    TABLE_HEADERS_STATS,
+                )
+            )
+            return True
+
+        case "create" if len(words) >= 4:
+            name = " ".join(words[1:-2])
+            price = Decimal(words[-2])
+            quantity = int(words[-1])
+
+            product_id = product_crud.create_product(
+                {
+                    NAME_KEY: name,
+                    PRICE_KEY: price,
+                    QUANTITY_KEY: quantity,
+                }
+            )
+            print(product_id)
+            return True
+
+        case "read" if len(words) == 2:
+            product_id = int(words[1])
+            print(product_crud.read_product(product_id))
+            return True
+
+        case "update" if len(words) >= 5:
+            product_id = int(words[1])
+            name = " ".join(words[2:-2])
+            price = Decimal(words[-2])
+            quantity = int(words[-1])
+
+            product = product_crud.update_product(
+                product_id,
+                {
+                    NAME_KEY: name,
+                    PRICE_KEY: price,
+                    QUANTITY_KEY: quantity,
+                },
+            )
+            print(product)
+            return True
+
+        case "delete" if len(words) == 2:
+            product_id = int(words[1])
+            print(product_crud.delete_product(product_id))
+            return True
+
+        case "count" if len(words) == 1:
+            print(len(product_crud))
+            return True
+
+        case _:
+            if command in Command:
+                print(f"{line!r} names a command but its arguments are invalid")
+            else:
+                print(f"{line!r} is not a command")
+
+            return True
 
 
 def _parse_storage_path() -> Path:
