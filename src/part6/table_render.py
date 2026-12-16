@@ -30,13 +30,35 @@ class CellRepresentable(Protocol):
         ...
 
 
+def make_table(
+    headers: Sequence[str], rows: list[Sequence[str]], delimiter: str = "|"
+) -> str:
+    width = [len(i) for i in headers]
+    for row in rows:
+        for i, text in enumerate(row):
+            width[i] = max(width[i], len(text))
+
+    lines = []
+    header_text = [f" {header:<{width[i]}} " for i, header in enumerate(headers)]
+    lines.append(delimiter + delimiter.join(header_text) + delimiter)
+
+    stop_line = ["-" * (w + 2) for w in width]
+    lines.append(delimiter + delimiter.join(stop_line) + delimiter)
+
+    for row in rows:
+        texts = [f" {text:<{width[i]}} " for i, text in enumerate(row)]
+        lines.append(delimiter + delimiter.join(texts) + delimiter)
+
+    return "\n".join(lines)
+
+
 class TableRenderStr:
     """Renderer of a mapping as a string table with data-sized columns."""
 
     # Character that separates the cells of a table row and frames it on both
     # sides.
     # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -65,4 +87,13 @@ class TableRenderStr:
                 of headers.
         """
         # TODO: реализуйте функцию
-        return ""
+        rows: list[Sequence[str]] = []
+        for key, item in data.items():
+            row = item.get_cell_representation(str(key))
+            if len(row) != len(headers):
+                raise ValueError(
+                    f"wrong number of cells in row, {len(row)} cells have to be {len(headers)}"
+                )
+            rows.append(row)
+
+        return make_table(headers, rows, cls.COLUMN_DELIMITER)
