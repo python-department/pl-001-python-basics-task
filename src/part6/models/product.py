@@ -1,21 +1,21 @@
 """Model of a product with a normalised name and price."""
 
 from collections.abc import Sequence
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Self
 
 
 # TODO: замените заглушки на корректные значения, см. TASK.md
 
 # Keys of the fields in the dictionaries a product is built from.
-NAME_KEY: Final[str] = ""
-PRICE_KEY: Final[str] = ""
-QUANTITY_KEY: Final[str] = ""
+NAME_KEY: Final[str] = "name"
+PRICE_KEY: Final[str] = "price"
+QUANTITY_KEY: Final[str] = "quantity"
 
 # Number of fractional digits every stored price is rounded to.
-PRICE_PRECISION: Final[int] = 0
+PRICE_PRECISION: Final[int] = 2
 # Quantisation step derived from PRICE_PRECISION.
-PRICE_STEP: Final[Decimal] = Decimal(0)
+PRICE_STEP: Final[Decimal] = Decimal(1).scaleb(-PRICE_PRECISION)
 
 
 class Product:
@@ -40,6 +40,9 @@ class Product:
                 assigned to.
         """
         # TODO: реализуйте функцию
+        self.name = name
+        self.price = price
+        self.quantity = quantity
 
     def __str__(self) -> str:
         """Describe the product in one human-readable line.
@@ -50,7 +53,7 @@ class Product:
             has :data:`PRICE_PRECISION` fractional digits.
         """
         # TODO: реализуйте функцию
-        return ""
+        return f"name: {self.name}, price: {self.price}, quantity: {self.quantity}"
 
     @classmethod
     def from_dict(cls, fields: dict[str, Any]) -> Self:
@@ -72,7 +75,10 @@ class Product:
                 to.
         """
         # TODO: реализуйте функцию
-        return cls("", Decimal(0), 0)
+        name = fields[NAME_KEY]
+        price = fields[PRICE_KEY]
+        quantity = fields[QUANTITY_KEY]
+        return cls(name, price, quantity)
 
     def get_merged_data(self, fields: dict[str, Any]) -> Self:
         """Build a new product from this one with some fields replaced.
@@ -94,7 +100,10 @@ class Product:
                 to.
         """
         # TODO: реализуйте функцию
-        return type(self)("", Decimal(0), 0)
+        name = fields.get(NAME_KEY, self.name)
+        price = fields.get(PRICE_KEY, self.price)
+        quantity = fields.get(QUANTITY_KEY, self.quantity)
+        return type(self)(name, price, quantity)
 
     def get_cell_representation(self, cell_id: str) -> Sequence[str]:
         """Return the cell strings for one product row, left to right.
@@ -108,7 +117,7 @@ class Product:
             ``str``. The price has :data:`PRICE_PRECISION` fractional digits.
         """
         # TODO: реализуйте функцию
-        return []
+        return [cell_id, self.name, str(self.price), str(self.quantity)]
 
     @property
     def name(self) -> str:
@@ -123,12 +132,15 @@ class Product:
                 but whitespace; the previous name is kept.
         """
         # TODO: реализуйте функцию
-        return ""
+        return self._name
 
     @name.setter
     def name(self, value: str) -> None:
         # TODO: реализуйте функцию
-        pass
+        normalized = " ".join(value.split()).lower()
+        if not normalized:
+            raise ValueError("A product name cannot be empty or blank")
+        self._name = normalized
 
     @property
     def price(self) -> Decimal:
@@ -143,12 +155,21 @@ class Product:
                 is kept.
         """
         # TODO: реализуйте функцию
-        return Decimal(0)
+        return self._price
 
     @price.setter
     def price(self, value: Decimal) -> None:
         # TODO: реализуйте функцию
-        pass
+        amount = value if isinstance(value, Decimal) else Decimal(str(value))
+
+        if not amount.is_finite() or amount <= 0:
+            raise ValueError(f"A price must be a positive number, got {amount}")
+
+        rounded = amount.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
+        if rounded <= 0:
+            raise ValueError(f"A price must be a positive number, got {rounded}")
+
+        self._price = rounded
 
     @property
     def quantity(self) -> int:
@@ -159,9 +180,11 @@ class Product:
                 quantity is kept.
         """
         # TODO: реализуйте функцию
-        return 0
+        return self._quantity
 
     @quantity.setter
     def quantity(self, value: int) -> None:
         # TODO: реализуйте функцию
-        pass
+        if value < 0:
+            raise ValueError(f"A quantity cannot be negative, got {value}")
+        self._quantity = value
