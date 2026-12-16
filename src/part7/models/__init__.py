@@ -1,10 +1,10 @@
-"""Data models for part7.
+"""Data models for part6.
 
 The package re-exports the models of its modules:
 
-* :class:`~src.part7.models.product.Product` -- a product with a
+* :class:`~src.part6.models.product.Product` -- a product with a
   normalised name and price;
-* :class:`~src.part7.models.stats.CallStat` -- the call statistics of a
+* :class:`~src.part6.models.stats.CallStat` -- the call statistics of a
   single function.
 """
 
