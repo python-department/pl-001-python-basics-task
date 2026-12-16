@@ -48,8 +48,8 @@ from .storage import (
 )
 from .utils import (
     check_name,
-    existence_name,
     in_storage,
+    is_name_available,
     normalize_price,
     normalize_product_name,
 )
@@ -63,7 +63,7 @@ READ_KEY: Final[str] = "read"
 UPDATE_KEY: Final[str] = "update"
 DELETE_KEY: Final[str] = "delete"
 
-general_generator = get_snowflake_id_generator()
+shared_generator = get_snowflake_id_generator()
 
 # TODO: при необходимости заведите здесь общий генератор Snowflake-идентификаторов
 # для generate_snowflake_id (см. TASK.md)
@@ -80,10 +80,9 @@ def generate_snowflake_id() -> int | None:
         :func:`~src.part5.snowflake.get_snowflake_id_generator` for the
         cases.
     """
-    if general_generator is not None:
-        return general_generator()
-    else:
-        return None
+    if shared_generator is not None:
+        return shared_generator()
+    return None
 
 
 @collect_stats(CREATE_KEY, STATS_REGISTRY)
@@ -124,7 +123,7 @@ def create_product(
     name = normalize_product_name(fields[NAME_KEY])
     if not check_name(name):
         return None
-    if not existence_name(name, product_names):
+    if not is_name_available(name, product_names):
         return None
     product_id = generate_id()
     if product_id is None:
@@ -202,26 +201,22 @@ def update_product(
     product = storage[product_id]
 
     if NAME_KEY in fields:
-        name = normalize_product_name(fields[NAME_KEY])
-        if not check_name(name):
+        new_name = normalize_product_name(fields[NAME_KEY])
+        if not check_name(new_name):
             return None
-        if name != product[NAME_KEY] and not existence_name(name, product_names):
-            return None
-        fields[NAME_KEY] = name
-
-    if PRICE_KEY in fields:
-        fields[PRICE_KEY] = normalize_price(fields[PRICE_KEY])
-
-    if NAME_KEY in fields:
         old_name = product[NAME_KEY]
-        new_name = fields[NAME_KEY]
-        if old_name != new_name:
+        if new_name != old_name:
+            if not is_name_available(new_name, product_names):
+                return None
             product_names.remove(old_name)
             product_names.add(new_name)
+        fields[NAME_KEY] = new_name
         product[NAME_KEY] = new_name
 
     if PRICE_KEY in fields:
-        product[PRICE_KEY] = fields[PRICE_KEY]
+        normalized_price = normalize_price(fields[PRICE_KEY])
+        fields[PRICE_KEY] = normalized_price
+        product[PRICE_KEY] = normalized_price
 
     if QUANTITY_KEY in fields:
         product[QUANTITY_KEY] = fields[QUANTITY_KEY]

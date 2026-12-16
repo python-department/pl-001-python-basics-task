@@ -24,7 +24,7 @@ Presentation:
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
 
-from .decorators import Registry
+from .decorators import FAILS_KEY, SUCCESS_KEY, Registry
 from .storage import (
     NAME_KEY,
     PRICE_KEY,
@@ -61,7 +61,7 @@ def normalize_price(price: Decimal) -> Decimal:
         with halves rounded up.
     """
     # TODO: реализуйте функцию (используйте своё решение части 4)
-    return Decimal(price.quantize(PRICE_STEP, rounding=ROUND_HALF_UP))
+    return price.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
 
 
 def normalize_product_name(name: str) -> str:
@@ -100,7 +100,7 @@ def check_name(name: str) -> bool:
     return True
 
 
-def existence_name(
+def is_name_available(
     name: str,
     product_names: set[str],
 ) -> bool:
@@ -111,7 +111,7 @@ def existence_name(
 
 
 def make_table(headers: tuple[str, ...], rows: list[list[str]]) -> str:
-    width = [len(i) for i in headers]
+    width = [len(header) for header in headers]
     for row in rows:
         for i, text in enumerate(row):
             width[i] = max(width[i], len(text))
@@ -185,14 +185,14 @@ def get_stats_str_representation(registry: Registry) -> str:
     str_rows = []
 
     for command_name, stats in registry.items():
-        success_count = stats["success"]
-        fails_count = stats["fails"]
-        tota_count = success_count + fails_count
+        success_count = stats[SUCCESS_KEY]
+        fails_count = stats[FAILS_KEY]
+        total_count = success_count + fails_count
 
-        if tota_count == 0:
+        if total_count == 0:
             success_rate = 0.0
         else:
-            success_rate = (success_count / tota_count) * 100
+            success_rate = (success_count / total_count) * 100
 
         str_rows.append(
             [

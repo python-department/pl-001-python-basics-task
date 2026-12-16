@@ -125,13 +125,11 @@ def run_command(
             show_help()
         case ["exit"]:
             return False
-        case ["show"] | ["list"]:
+        case ["show"]:
             print(get_storage_str_representation(storage))
         case ["stats"]:
             print(get_stats_str_representation(STATS_REGISTRY))
-        case ["create", *name_parts, price_input, quantity_input] if (
-            len(name_parts) > 0
-        ):
+        case ["create", *name_parts, price_input, quantity_input] if name_parts:
             name = " ".join(name_parts)
             price = Decimal(price_input)
             quantity = int(quantity_input)
@@ -144,13 +142,12 @@ def run_command(
             product_id = int(product_id_input)
             print_result(read_product(storage, product_id))
         case ["update", product_id_input, *name_parts, price_input, quantity_input] if (
-            len(name_parts) > 0
+            name_parts
         ):
             product_id = int(product_id_input)
             name = " ".join(name_parts)
             price = Decimal(price_input)
             quantity = int(quantity_input)
-
             fields = {NAME_KEY: name, PRICE_KEY: price, QUANTITY_KEY: quantity}
             print_result(update_product(storage, product_names, product_id, fields))
         case ["delete", product_id_input]:
