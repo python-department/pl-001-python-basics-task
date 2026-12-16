@@ -48,21 +48,44 @@ the text of the exception. In all these cases the store is left unchanged.
 """
 
 from argparse import ArgumentParser
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
+from .constants import TABLE_HEADERS_PRODUCT, TABLE_HEADERS_STATS
 from .crud import ProductCrud
+from .enumerations import Command
+from .models.product import NAME_KEY, PRICE_KEY, QUANTITY_KEY
 from .storage import FileStorage
+from .table_render import TableRenderStr
 
-
-# TODO: задайте приглашение и текст справки, см. TASK.md
 
 # Text shown before each line of console input is read.
-PROMPT: Final[str] = ""
+PROMPT: Final[str] = "admin> "
 
 # Command reference printed by the ``help`` command, one command per line.
-HELP_TEXT: Final[str] = ""
+HELP_TEXT: Final[str] = """Available commands:
+  help                                       show this message
+  exit                                       leave the console
+  show                                       print the whole store as a table
+  create <name...> <price> <quantity>        add a product, print its new id
+  read <id>                                  print the product with that id
+  update <id> <name...> <price> <quantity>   overwrite that product's fields
+  delete <id>                                remove the product with that id
+  stats                                      print call statistics of the CRUD commands
+  count                                      print the number of products in the store
+
+For create and update the price and quantity are the last two words of the
+line; everything before them is the product name, so it may contain spaces
+(for example "Gibson SG Junior") and needs no quoting."""
+
+
+def _build_fields(name: str, price: str, quantity: str) -> dict[str, Any]:
+    return {
+        NAME_KEY: name,
+        PRICE_KEY: Decimal(price),
+        QUANTITY_KEY: int(quantity),
+    }
 
 
 def run_command(product_crud: ProductCrud, line: str) -> bool:
@@ -89,8 +112,62 @@ def run_command(product_crud: ProductCrud, line: str) -> bool:
         decimal.InvalidOperation: If the price argument is not a decimal
             number, or is too large for the product model to round.
     """
-    # TODO: реализуйте функцию
-    return False
+
+    match line.split():
+        case [Command.EXIT]:
+            return False
+
+        case [Command.HELP]:
+            print(HELP_TEXT)
+            return True
+
+        case [Command.SHOW]:
+            print(TableRenderStr.render_table(product_crud, TABLE_HEADERS_PRODUCT))
+            return True
+
+        case [Command.STATS]:
+            print(
+                TableRenderStr.render_table(
+                    product_crud.command_name_to_stat.items(),
+                    TABLE_HEADERS_STATS,
+                )
+            )
+            return True
+
+        case [Command.COUNT]:
+            print(len(product_crud))
+            return True
+
+        case [Command.CREATE, *name, price, quantity] if name:
+            product_id = product_crud.create_product(
+                _build_fields(" ".join(name), price, quantity)
+            )
+            print(product_id)
+            return True
+
+        case [Command.READ, product_id]:
+            print(product_crud.read_product(int(product_id)))
+            return True
+
+        case [Command.UPDATE, product_id, *name, price, quantity] if name:
+            product = product_crud.update_product(
+                int(product_id),
+                _build_fields(" ".join(name), price, quantity),
+            )
+            print(product)
+            return True
+
+        case [Command.DELETE, product_id]:
+            print(product_crud.delete_product(int(product_id)))
+            return True
+
+        case _:
+            words = line.split()
+            if words and words[0] in Command:
+                print(f"{line!r} names a command but its arguments are invalid")
+            else:
+                print(f"{line!r} is not a command")
+            return True
 
 
 def _parse_storage_path() -> Path:
@@ -103,6 +180,7 @@ def _parse_storage_path() -> Path:
         SystemExit: If the argument is missing or there are extra ones, after
             the usage notice is printed to stderr; also after ``--help``.
     """
+
     parser = ArgumentParser(description="Admin console for a product store.")
     parser.add_argument("path", help="JSON file that keeps the store")
 
@@ -134,6 +212,7 @@ def main(path: Path) -> None:
         decimal.InvalidOperation: If a price in the file is not a number.
         EOFError: If stdin ends before ``exit`` is entered.
     """
+
     storage = FileStorage(path)
     product_crud = ProductCrud.from_pairs(storage.load())
     running = True
@@ -144,7 +223,6 @@ def main(path: Path) -> None:
 
             try:
                 running = run_command(product_crud, line)
-
             except (KeyError, ValueError, InvalidOperation) as error:
                 print(f"command {line!r} led to an error: {error}")
 

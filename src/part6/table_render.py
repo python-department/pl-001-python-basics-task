@@ -33,10 +33,7 @@ class CellRepresentable(Protocol):
 class TableRenderStr:
     """Renderer of a mapping as a string table with data-sized columns."""
 
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
@@ -64,5 +61,35 @@ class TableRenderStr:
             ValueError: If the number of cells of a row differs from the number
                 of headers.
         """
-        # TODO: реализуйте функцию
-        return ""
+
+        rows: list[list[str]] = [list(headers)]
+
+        for key, value in data.items():
+            cells = value.get_cell_representation(str(key))
+            if len(cells) != len(headers):
+                raise ValueError(
+                    "The number of cells does not match the number of headers"
+                )
+            rows.append(list(cells))
+
+        col_widths = [max(len(row[col]) for row in rows) for col in range(len(headers))]
+
+        def format_row(row: list[str]) -> str:
+            cells_formatted = [
+                f" {val.ljust(width)} " for val, width in zip(row, col_widths)
+            ]
+            return (
+                cls.COLUMN_DELIMITER
+                + cls.COLUMN_DELIMITER.join(cells_formatted)
+                + cls.COLUMN_DELIMITER
+            )
+
+        result_lines = [
+            format_row(list(headers)),
+            cls.COLUMN_DELIMITER
+            + cls.COLUMN_DELIMITER.join("-" * (w + 2) for w in col_widths)
+            + cls.COLUMN_DELIMITER,
+        ]
+        result_lines.extend(format_row(row) for row in rows[1:])
+
+        return "\n".join(result_lines)
