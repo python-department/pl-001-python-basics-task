@@ -1,68 +1,63 @@
-"""Rendering of key-value pairs as a text table meant to be printed to a terminal.
-
-The module provides :class:`TableRenderStr`. It knows nothing about the kind of
-data it shows: the value of every pair describes its own row through the
-:class:`CellRepresentable` protocol, and the caller supplies the column headers,
-for example :data:`~src.part7.constants.TABLE_HEADERS_PRODUCT` or
-:data:`~src.part7.constants.TABLE_HEADERS_STATS`.
-"""
-
 from collections.abc import Iterable, Sequence
-from typing import Final, Protocol
+from typing import Final, Protocol, TypeVar
 
 
 class CellRepresentable(Protocol):
-    """An object that can describe itself as one row of a table.
+    def get_cell_representation(self, cell_id: str) -> Sequence[str]: ...
 
-    :class:`~src.part7.models.product.Product` and
-    :class:`~src.part7.models.stats.CallStat` satisfy this protocol.
-    """
 
-    def get_cell_representation(self, cell_id: str) -> Sequence[str]:
-        """Return the cell strings of the object's row, left to right.
-
-        Args:
-            cell_id: The label of the row.
-
-        Returns:
-            One string per table column.
-        """
-        ...
+K = TypeVar("K")
+V = TypeVar("V")
 
 
 class TableRenderStr:
-    """Renderer of key-value pairs as a string table with data-sized columns."""
-
-    # Character that separates the cells of a table row and frames it on both
-    # sides.
-    # TODO: замените заглушку на корректное значение, см. TASK.md
-    COLUMN_DELIMITER: Final[str] = ""
+    COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
     def render_table[K, V: CellRepresentable](
         cls, data: Iterable[tuple[K, V]], headers: Sequence[str]
     ) -> str:
-        """Render key-value pairs as a text table with data-sized columns.
+        rows = []
 
-        Every key-value pair of ``data`` becomes one row: the value is asked for
-        its cells and receives the key, converted with ``str``, as the row
-        label. Each column is made exactly as wide as the longest value it
-        carries in this call (its header counted), so the columns line up when
-        the string is printed to a terminal and no value is ever truncated.
+        for cell_id, obj in data:
+            row = obj.get_cell_representation(str(cell_id))
+            rows.append(row)
 
-        Args:
-            data: The ``(key, value)`` pairs to render. They are read once.
-            headers: The header label of each column, left to right.
+        for row in rows:
+            if len(row) != len(headers):
+                raise ValueError(f"row has {len(row)} cells, expected {len(headers)}")
 
-        Returns:
-            A multi-line string: a header row, a dashed separator row, then one
-            row per pair of ``data``, in the order ``data`` iterates in. When
-            ``data`` is empty only the header and separator rows are returned,
-            sized to the header labels.
+        first_str = cls.COLUMN_DELIMITER
+        second_str = cls.COLUMN_DELIMITER
+        width = []
 
-        Raises:
-            ValueError: If the number of cells of a row differs from the number
-                of headers.
-        """
-        # TODO: реализуйте функцию
-        return ""
+        for i in range(len(headers)):
+            width.append(max([len(headers[i])] + [len(row[i]) for row in rows]))
+
+        for q in range(len(width)):
+            first_part = (
+                " "
+                + headers[q]
+                + (" " * (width[q] - len(headers[q]) + 1))
+                + cls.COLUMN_DELIMITER
+            )
+            second_part = ("-" * (width[q] + 2)) + cls.COLUMN_DELIMITER
+
+            first_str += first_part
+            second_str += second_part
+
+        data_lines = []
+        for row in rows:
+            data_str = cls.COLUMN_DELIMITER
+            for j in range(len(row)):
+                data_part = (
+                    " "
+                    + row[j]
+                    + (" " * (width[j] - len(row[j]) + 1))
+                    + cls.COLUMN_DELIMITER
+                )
+                data_str += data_part
+
+            data_lines.append(data_str)
+
+        return "\n".join([first_str, second_str] + data_lines)
