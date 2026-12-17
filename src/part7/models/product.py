@@ -36,7 +36,7 @@ class Product:
             raise KeyError
 
         if json:
-            norm_price = normalize_price(fields[PRICE_KEY])
+            norm_price = Decimal(fields[PRICE_KEY])
         else:
             norm_price = fields[PRICE_KEY]
 
