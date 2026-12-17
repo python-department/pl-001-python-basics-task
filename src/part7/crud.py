@@ -1,6 +1,6 @@
 import copy
 from collections.abc import Callable, Iterable, Iterator
-from typing import Any, Self
+from typing import Any, Self, cast
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
@@ -18,13 +18,13 @@ def normalize_product_name(name: str) -> str:
 
 class ProductCrud:
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
-        self._id_to_product = {}
-        self._name_to_id = {}
+        self._id_to_product: dict[int, Product] = {}
+        self._name_to_id: dict[str, int] = {}
 
-        if id_generator is None:
-            self._id_generator = get_snowflake_id_generator()
-        else:
-            self._id_generator = id_generator
+        self._id_generator: Callable[[], int] = cast(
+            Callable[[], int],
+            id_generator if id_generator is not None else get_snowflake_id_generator(),
+        )
 
     @classmethod
     def from_pairs(cls, pairs: Iterable[tuple[int, Product]]) -> Self:

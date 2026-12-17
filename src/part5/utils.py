@@ -164,7 +164,10 @@ def get_stats_str_representation(registry: Registry) -> str:
             rate_str = (
                 str(
                     normalize_price(
-                        (int(item_str[1]) / (int(item_str[1]) + int(item_str[2]))) * 100
+                        Decimal(
+                            int(item_str[1]) / (int(item_str[1]) + int(item_str[2]))
+                        )
+                        * 100
                     )
                 )
                 + "%"

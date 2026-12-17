@@ -43,7 +43,7 @@ def get_snowflake_id_generator(
     sequence = 0
     last_timestamp = -1
 
-    def generate_id():
+    def generate_id() -> int:
         nonlocal last_timestamp, sequence
         current_timestamp = read_current_millis(epoch_ms)
 

@@ -24,7 +24,7 @@ def generate_snowflake_id() -> int | None:
     return _snowflake_id()
 
 
-@collect_stats(CREATE_KEY, Registry)
+@collect_stats(CREATE_KEY, STATS_REGISTRY)
 def create_product(
     storage: dict[int, Product],
     product_names: set[str],
@@ -57,7 +57,7 @@ def create_product(
     return id
 
 
-@collect_stats(READ_KEY, Registry)
+@collect_stats(READ_KEY, STATS_REGISTRY)
 def read_product(storage: dict[int, Product], product_id: int) -> Product | None:
     if product_id not in storage:
         print(f"no product with id {product_id}")
@@ -66,7 +66,7 @@ def read_product(storage: dict[int, Product], product_id: int) -> Product | None
         return storage[product_id]
 
 
-@collect_stats(UPDATE_KEY, Registry)
+@collect_stats(UPDATE_KEY, STATS_REGISTRY)
 def update_product(
     storage: dict[int, Product],
     product_names: set[str],
@@ -107,7 +107,7 @@ def update_product(
     return product
 
 
-@collect_stats(DELETE_KEY, Registry)
+@collect_stats(DELETE_KEY, STATS_REGISTRY)
 def delete_product(
     storage: dict[int, Product],
     product_names: set[str],

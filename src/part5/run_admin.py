@@ -10,7 +10,7 @@ from .crud import (
     update_product,
 )
 from .storage import NAME_KEY, PRICE_KEY, QUANTITY_KEY, Product
-from .utils import get_storage_str_representation
+from .utils import get_stats_str_representation, get_storage_str_representation
 
 
 PROMPT: Final[str] = "admin> "
@@ -61,7 +61,7 @@ def run_command(
         return True
 
     if cmd == "stats" and n == 1:
-        print(get_storage_str_representation(STATS_REGISTRY))
+        print(get_stats_str_representation(STATS_REGISTRY))
         return True
 
     if cmd == "read" and n == 2:

@@ -1,6 +1,6 @@
 import copy
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
@@ -13,13 +13,13 @@ _stats_registry: Registry = {}
 
 class ProductCrud:
     def __init__(self, id_generator: Callable[[], int] | None = None) -> None:
-        self._id_to_product = {}
-        self._name_to_id = {}
+        self._id_to_product: dict[int, Product] = {}
+        self._name_to_id: dict[str, int] = {}
 
-        if id_generator is None:
-            self._id_generator = get_snowflake_id_generator()
-        else:
-            self._id_generator = id_generator
+        self._id_generator: Callable[[], int] = cast(
+            Callable[[], int],
+            id_generator if id_generator is not None else get_snowflake_id_generator(),
+        )
 
     @property
     def id_to_product(self) -> dict[int, Product]:

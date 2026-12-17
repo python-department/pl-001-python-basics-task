@@ -48,7 +48,7 @@ class Product:
 
     def to_dict(self, json: bool = False) -> dict[str, Any]:
         if json:
-            norm_price = f"{self.price:.2f}"
+            norm_price: Any = f"{self.price:.2f}"
         else:
             norm_price = Decimal(self.price)
 

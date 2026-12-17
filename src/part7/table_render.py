@@ -14,7 +14,9 @@ class TableRenderStr:
     COLUMN_DELIMITER: Final[str] = "|"
 
     @classmethod
-    def render_table(cls, data: Iterable[tuple[K, V]], headers: Sequence[str]) -> str:
+    def render_table[K, V: CellRepresentable](
+        cls, data: Iterable[tuple[K, V]], headers: Sequence[str]
+    ) -> str:
         rows = []
 
         for cell_id, obj in data:

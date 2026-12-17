@@ -30,7 +30,6 @@ def decode_node_id(snowflake_id: int) -> int:
 
 def decode_sequence_id(snowflake_id: int) -> int:
     a = snowflake_id & 0b111111111111
-
     return a
 
 
@@ -50,7 +49,7 @@ def get_snowflake_id_generator(
     sequence = 0
     last_timestamp = -1
 
-    def generate_id():
+    def generate_id() -> int | None:
         nonlocal last_timestamp, sequence
         current_timestamp = read_current_millis(epoch_ms)
         if current_timestamp > TIMESTAMP_MS_MAX:
@@ -70,3 +69,5 @@ def get_snowflake_id_generator(
             id = current_timestamp << 22 | node_id << 12 | sequence
             sequence += 1
         return id
+
+    return generate_id

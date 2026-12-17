@@ -18,7 +18,7 @@ class TableRenderStr:
         rows = []
 
         for cell_id, obj in data.items():
-            row = obj.get_cell_representation(cell_id)
+            row = obj.get_cell_representation(str(cell_id))
             rows.append(row)
 
         for row in rows:
