@@ -23,6 +23,7 @@ HELP_TEXT: Final[str] = """Available commands:
   delete <id>                                remove the product with that id
   stats                                      print call statistics of the CRUD commands
   count                                      print the number of products in the store
+  
 For create and update the price and quantity are the last two words of the
 line; everything before them is the product name, so it may contain spaces
 (for example "Gibson SG Junior") and needs no quoting."""

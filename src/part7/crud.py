@@ -4,16 +4,11 @@ from typing import Any, Self, cast
 
 from .decorators import Registry, collect_stats
 from .enumerations import Command
-from .models.product import Product
+from .models.product import Product, normalize_product_name
 from .snowflake.snowflake_id import get_snowflake_id_generator
 
 
 _stats_registry: Registry = {}
-
-
-def normalize_product_name(name: str) -> str:
-    rename = (" ".join(name.split())).lower()
-    return rename
 
 
 class ProductCrud:

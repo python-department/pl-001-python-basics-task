@@ -19,7 +19,7 @@ def read_current_millis(epoch_ms: int) -> int:
 
 
 def decode_timestamp_ms(snowflake_id: int, epoch_ms: int = EPOCH_MS_DEFAULT) -> int:
-    return snowflake_id >> TIMESTAMP_SHIFT + epoch_ms
+    return (snowflake_id >> TIMESTAMP_SHIFT) + epoch_ms
 
 
 def decode_node_id(snowflake_id: int) -> int:
