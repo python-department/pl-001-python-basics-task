@@ -12,6 +12,8 @@ a success, whatever the returned value is, ``None`` included.
 """
 
 from collections.abc import Callable
+from functools import wraps
+from typing import Any
 
 from .models.stats import CallStat
 
@@ -57,5 +59,23 @@ def collect_stats[**P, R](
         record is left untouched.
     """
 
-    # TODO: реализуйте декоратор
-    return lambda function: function
+    def decorator(function: Callable[..., Any]) -> Callable[..., Any]:
+        if key in registry:
+            raise KeyError(f"stats key {key!r} is already registered")
+
+        statistic = registry[key] = CallStat()
+
+        @wraps(function)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                res = function(*args, **kwargs)
+            except exceptions_allowed:
+                statistic.amount_fail += 1
+                raise
+            else:
+                statistic.amount_success += 1
+                return res
+
+        return wrapper
+
+    return decorator
